@@ -38,8 +38,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install marimo and notebook dependencies
-        run: pip install "marimo==0.26.0" numpy matplotlib
+      - name: Install marimo, uv, and notebook dependencies
+        run: |
+          pip install "marimo==0.26.0" uv numpy matplotlib
+          uv --version
 
       - name: Export notebooks and build the site
         run: python .github/scripts/build_pages.py --scripts-dir scripts --out-dir _site
