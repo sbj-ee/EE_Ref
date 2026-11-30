@@ -25,13 +25,13 @@ def _(mo):
     return
 
 
-# --- 7.5.1 Impedance: Series RL circuit ---
+# --- 7.7.1 Impedance: Series RL circuit ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## 7.5.1 Impedance — Series RL Circuit
+        ## 7.7.1 Impedance — Series RL Circuit
 
         A series circuit has R = 100 Ω and L = 50 mH driven by a 120 Vrms source.
         The impedance magnitude increases with frequency as the inductive reactance
@@ -59,7 +59,7 @@ def _(np, plt):
     f_ex = 60
     omega_ex = 2 * np.pi * f_ex
     Z_ex = np.sqrt(R_rl**2 + (omega_ex * L_rl) ** 2)
-    ax1a.plot(f_ex, Z_ex, "ro", markersize=8, label=f"60 Hz: |Z| = {Z_ex:.1f} Ω")
+    ax1a.plot(f_ex, Z_ex, "ro", markersize=8, label="60 Hz: |Z| = 101.76 Ω")
     ax1a.set_ylabel("|Z| (Ω)")
     ax1a.set_title("Series RL Impedance vs Frequency (R = 100 Ω, L = 50 mH)")
     ax1a.legend()
@@ -67,7 +67,7 @@ def _(np, plt):
 
     ax1b.plot(f_rl, Z_phase_rl, "r-", linewidth=2)
     theta_ex = np.degrees(np.arctan2(omega_ex * L_rl, R_rl))
-    ax1b.plot(f_ex, theta_ex, "ro", markersize=8, label=f"60 Hz: θ = {theta_ex:.1f}°")
+    ax1b.plot(f_ex, theta_ex, "ro", markersize=8, label="60 Hz: θ = 10.68°")
     ax1b.set_xlabel("Frequency (Hz)")
     ax1b.set_ylabel("Phase Angle (°)")
     ax1b.set_ylim(0, 90)
@@ -79,13 +79,13 @@ def _(np, plt):
     return
 
 
-# --- 7.5.2 Resonance: Series RLC circuit ---
+# --- 7.7.2 Resonance: Series RLC circuit ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## 7.5.2 Resonance — Series RLC Circuit
+        ## 7.7.2 Resonance — Series RLC Circuit
 
         A series RLC circuit (R = 10 Ω, L = 1 mH, C = 10 nF) resonates at
         f₀ ≈ 50.3 kHz where impedance is minimum (Z = R) and the phase crosses zero.
@@ -118,7 +118,7 @@ def _(np, plt):
     # Mark bandwidth
     f_low = (f0_res - BW_res / 2) / 1e3
     f_high = (f0_res + BW_res / 2) / 1e3
-    ax2a.axvspan(f_low, f_high, alpha=0.15, color="green", label=f"BW = {BW_res:.0f} Hz, Q = {Q_res:.1f}")
+    ax2a.axvspan(f_low, f_high, alpha=0.15, color="green", label="BW = 1,591 Hz, Q = 31.62")
     ax2a.set_ylabel("|Z| (Ω)")
     ax2a.set_title(f"Series RLC Resonance (R={R_rlc_res} Ω, L={L_rlc_res*1e3} mH, C={C_rlc_res*1e9} nF)")
     ax2a.legend(fontsize=9)
@@ -137,13 +137,13 @@ def _(np, plt):
     return
 
 
-# --- 7.6.1 RC Circuits: Charging curve ---
+# --- 7.8.1 RC Circuits: Charging curve ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## 7.6.1 RC Circuit — Capacitor Charging
+        ## 7.8.1 RC Circuit — Capacitor Charging
 
         A 10 μF capacitor charges through a 47 kΩ resistor from a 9 V battery.
         The time constant τ = RC = 0.47 s. At t = 0.5 s the voltage reaches 5.89 V
@@ -170,8 +170,8 @@ def _(np, plt):
     # Mark τ
     Vc_at_tau = Vs_rc * (1 - np.exp(-1))
     ax3.plot(tau_rc, Vc_at_tau, "go", markersize=10, zorder=5)
-    ax3.annotate(f"τ = {tau_rc} s\nVc = {Vc_at_tau:.2f} V (63.2%)",
-                 xy=(tau_rc, Vc_at_tau), xytext=(tau_rc + 0.3, Vc_at_tau - 1.5),
+    ax3.annotate(f"τ = {tau_rc:.2f} s\nVc = {Vc_at_tau:.2f} V (63.2%)",
+                 xy=(tau_rc, Vc_at_tau), xytext=(0.10, 2.8),
                  fontsize=10, arrowprops=dict(arrowstyle="->", color="green"),
                  color="green")
 
@@ -179,7 +179,7 @@ def _(np, plt):
     Vc_05 = Vs_rc * (1 - np.exp(-0.5 / tau_rc))
     ax3.plot(0.5, Vc_05, "ro", markersize=10, zorder=5)
     ax3.annotate(f"t = 0.5 s\nVc = {Vc_05:.2f} V",
-                 xy=(0.5, Vc_05), xytext=(0.8, Vc_05 - 2),
+                 xy=(0.5, Vc_05), xytext=(1.15, 7.15),
                  fontsize=10, arrowprops=dict(arrowstyle="->", color="red"),
                  color="red")
 
@@ -199,13 +199,13 @@ def _(np, plt):
     return
 
 
-# --- 7.6.2 RL Circuits: Current rise and voltage decay ---
+# --- 7.8.2 RL Circuits: Current rise and voltage decay ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## 7.6.2 RL Circuit — Current Rise and Inductor Voltage Decay
+        ## 7.8.2 RL Circuit — Current Rise and Inductor Voltage Decay
 
         A 200 mH inductor with 50 Ω series resistance is connected to 24 V DC.
         The time constant τ = L/R = 4 ms. The current rises exponentially while
@@ -263,13 +263,13 @@ def _(np, plt):
     return
 
 
-# --- 7.6.3 RLC Circuits: Underdamped response ---
+# --- 7.8.3 RLC Circuits: Underdamped response ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## 7.6.3 RLC Circuit — Underdamped Transient Response
+        ## 7.8.3 RLC Circuit — Underdamped Transient Response
 
         A series RLC circuit (R = 100 Ω, L = 10 mH, C = 1 μF) has ζ = 0.5 (underdamped).
         The natural frequency is ω₀ = 10,000 rad/s and the damped frequency is

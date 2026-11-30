@@ -2521,7 +2521,7 @@ save(fig, "ch03_mosfet.png")
 # ============================================================
 print("Chapter 7: Circuit Analysis")
 
-# --- 7.5.1 Impedance ---
+# --- 7.7.1 Impedance ---
 R_rl = 100; L_rl = 50e-3
 f_rl = np.linspace(1, 1000, 1000)
 omega_rl = 2 * np.pi * f_rl
@@ -2535,17 +2535,17 @@ theta_ex = np.degrees(np.arctan2(omega_ex*L_rl, R_rl))
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
 ax1.plot(f_rl, Z_mag_rl, "b-", linewidth=2)
 ax1.axhline(y=R_rl, color="gray", linestyle="--", alpha=0.6, label="R = 100 Ω")
-ax1.plot(f_ex, Z_ex, "ro", markersize=8, label=f"60 Hz: |Z| = {Z_ex:.1f} Ω")
+ax1.plot(f_ex, Z_ex, "ro", markersize=8, label="60 Hz: |Z| = 101.76 Ω")
 ax1.set_ylabel("|Z| (Ω)"); ax1.set_title("Series RL Impedance vs Frequency (R = 100 Ω, L = 50 mH)")
 ax1.legend(); ax1.grid(True, alpha=0.3)
 ax2.plot(f_rl, Z_phase_rl, "r-", linewidth=2)
-ax2.plot(f_ex, theta_ex, "ro", markersize=8, label=f"60 Hz: θ = {theta_ex:.1f}°")
+ax2.plot(f_ex, theta_ex, "ro", markersize=8, label="60 Hz: θ = 10.68°")
 ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel("Phase Angle (°)"); ax2.set_ylim(0, 90)
 ax2.legend(); ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch07_impedance_rl.png")
 
-# --- 7.5.2 Resonance ---
+# --- 7.7.2 Resonance ---
 R_r = 10; L_r = 1e-3; C_r = 10e-9
 f0_r = 1/(2*np.pi*np.sqrt(L_r*C_r))
 Q_r = (1/R_r)*np.sqrt(L_r/C_r); BW_r = f0_r/Q_r
@@ -2560,7 +2560,7 @@ ax1.semilogy(f_r/1e3, Z_mag_r, "b-", linewidth=2)
 ax1.axvline(x=f0_r/1e3, color="red", linestyle="--", alpha=0.6, label=f"f₀ = {f0_r/1e3:.1f} kHz")
 ax1.axhline(y=R_r, color="gray", linestyle=":", alpha=0.6, label=f"R = {R_r} Ω (minimum)")
 f_low=(f0_r-BW_r/2)/1e3; f_high=(f0_r+BW_r/2)/1e3
-ax1.axvspan(f_low, f_high, alpha=0.15, color="green", label=f"BW = {BW_r:.0f} Hz, Q = {Q_r:.1f}")
+ax1.axvspan(f_low, f_high, alpha=0.15, color="green", label="BW = 1,591 Hz, Q = 31.62")
 ax1.set_ylabel("|Z| (Ω)"); ax1.set_title(f"Series RLC Resonance (R={R_r} Ω, L={L_r*1e3} mH, C={C_r*1e9} nF)")
 ax1.legend(fontsize=9); ax1.grid(True, alpha=0.3, which="both")
 ax2.plot(f_r/1e3, Z_phase_r, "r-", linewidth=2)
@@ -2571,7 +2571,7 @@ ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch07_resonance_rlc.png")
 
-# --- 7.6.1 RC Charging ---
+# --- 7.8.1 RC Charging ---
 R_rc=47e3; C_rc=10e-6; Vs_rc=9; tau_rc=R_rc*C_rc
 t_rc = np.linspace(0, 5*tau_rc, 500)
 Vc_rc = Vs_rc*(1-np.exp(-t_rc/tau_rc))
@@ -2581,10 +2581,10 @@ fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(t_rc, Vc_rc, "b-", linewidth=2, label="Vc(t) = 9(1 − e⁻ᵗ/⁰·⁴⁷)")
 ax.axhline(y=Vs_rc, color="gray", linestyle="--", alpha=0.5, label="Vs = 9 V")
 ax.plot(tau_rc, Vc_at_tau, "go", markersize=10, zorder=5)
-ax.annotate(f"τ = {tau_rc} s\nVc = {Vc_at_tau:.2f} V (63.2%)", xy=(tau_rc, Vc_at_tau),
-            xytext=(tau_rc+0.3, Vc_at_tau-1.5), fontsize=10, arrowprops=dict(arrowstyle="->", color="green"), color="green")
+ax.annotate(f"τ = {tau_rc:.2f} s\nVc = {Vc_at_tau:.2f} V (63.2%)", xy=(tau_rc, Vc_at_tau),
+            xytext=(0.10, 2.8), fontsize=10, arrowprops=dict(arrowstyle="->", color="green"), color="green")
 ax.plot(0.5, Vc_05, "ro", markersize=10, zorder=5)
-ax.annotate(f"t = 0.5 s\nVc = {Vc_05:.2f} V", xy=(0.5, Vc_05), xytext=(0.8, Vc_05-2),
+ax.annotate(f"t = 0.5 s\nVc = {Vc_05:.2f} V", xy=(0.5, Vc_05), xytext=(1.15, 7.15),
             fontsize=10, arrowprops=dict(arrowstyle="->", color="red"), color="red")
 ax.axvline(x=5*tau_rc, color="orange", linestyle=":", alpha=0.6, label=f"5τ = {5*tau_rc:.2f} s (≈99.3%)")
 ax.set_xlabel("Time (s)"); ax.set_ylabel("Capacitor Voltage (V)")
@@ -2593,7 +2593,7 @@ ax.legend(); ax.grid(True, alpha=0.3); ax.set_xlim(0, 5*tau_rc); ax.set_ylim(0, 
 fig.tight_layout()
 save(fig, "ch07_rc_charging.png")
 
-# --- 7.6.2 RL Transient ---
+# --- 7.8.2 RL Transient ---
 R_rl2=50; L_rl2=200e-3; Vs_rl2=24; tau_rl2=L_rl2/R_rl2; Iss=Vs_rl2/R_rl2
 t_rl2 = np.linspace(0, 5*tau_rl2, 500)
 I_rl2 = Iss*(1-np.exp(-t_rl2/tau_rl2)); VL_rl2 = Vs_rl2*np.exp(-t_rl2/tau_rl2)
@@ -2616,7 +2616,7 @@ ax1.legend([l1, l2], ["I(t)", "V_L(t)"], loc="center right"); ax1.grid(True, alp
 fig.tight_layout()
 save(fig, "ch07_rl_transient.png")
 
-# --- 7.6.3 RLC Underdamped ---
+# --- 7.8.3 RLC Underdamped ---
 R_rlc=100; L_rlc=10e-3; C_rlc=1e-6
 omega0=1/np.sqrt(L_rlc*C_rlc); zeta=R_rlc/(2*np.sqrt(L_rlc/C_rlc))
 omega_d=omega0*np.sqrt(1-zeta**2); sigma=zeta*omega0
