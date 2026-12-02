@@ -33,9 +33,9 @@ def _(mo):
         """
         ## 8.2.1 Fourier Series — Square Wave Harmonics
 
-        A 5 V peak-to-peak square wave at 500 Hz is decomposed into its first three
+        A ±5 V square wave (amplitude A = 5 V) at 500 Hz is decomposed into its first three
         non-zero harmonics (1st, 3rd, 5th). Each harmonic is a sine wave with amplitude
-        4A/(nπ). The composite of three harmonics begins to approximate the square wave.
+        4A/(nπ): 6.366 V, 2.122 V and 1.273 V. The composite of three harmonics begins to approximate the square wave.
         """
     )
     return
@@ -43,39 +43,30 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    f_sq = 500  # Hz
-    A_sq = 5  # V peak-to-peak, so amplitude = 2.5 V
-    t_sq = np.linspace(0, 4e-3, 2000)
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.2.1 Fourier Series ---
+        A_sq=5.0  # amplitude: the square wave swings between +5 V and -5 V
+        f_sq=500; t_sq=np.linspace(0, 4e-3, 2000)
+        h1=(4*A_sq/(1*np.pi))*np.sin(2*np.pi*1*f_sq*t_sq)
+        h3=(4*A_sq/(3*np.pi))*np.sin(2*np.pi*3*f_sq*t_sq)
+        h5=(4*A_sq/(5*np.pi))*np.sin(2*np.pi*5*f_sq*t_sq)
+        composite=h1+h3+h5; sq_ideal=A_sq*np.sign(np.sin(2*np.pi*f_sq*t_sq))
 
-    h1 = (4 * 2.5 / (1 * np.pi)) * np.sin(2 * np.pi * 1 * f_sq * t_sq)
-    h3 = (4 * 2.5 / (3 * np.pi)) * np.sin(2 * np.pi * 3 * f_sq * t_sq)
-    h5 = (4 * 2.5 / (5 * np.pi)) * np.sin(2 * np.pi * 5 * f_sq * t_sq)
-    composite = h1 + h3 + h5
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
+        ax1.plot(t_sq*1e3, h1, "b-", linewidth=1.5, label=f"1st (500 Hz): {4*A_sq/np.pi:.3f} V", alpha=0.8)
+        ax1.plot(t_sq*1e3, h3, "r-", linewidth=1.5, label=f"3rd (1500 Hz): {4*A_sq/(3*np.pi):.3f} V", alpha=0.8)
+        ax1.plot(t_sq*1e3, h5, "g-", linewidth=1.5, label=f"5th (2500 Hz): {4*A_sq/(5*np.pi):.3f} V", alpha=0.8)
+        ax1.set_ylabel("Voltage (V)"); ax1.set_title("Individual Fourier Harmonics of a 500 Hz, ±5 V Square Wave")
+        ax1.set_ylim(-8.5, 10.5); ax1.legend(ncol=3, fontsize=9, loc="upper center"); ax1.grid(True, alpha=0.3)
+        ax2.plot(t_sq*1e3, sq_ideal, "k--", linewidth=1, label="Ideal ±5 V square wave", alpha=0.5)
+        ax2.plot(t_sq*1e3, composite, "b-", linewidth=2, label="Sum of 3 harmonics")
+        ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("Voltage (V)"); ax2.set_ylim(-7.5, 9.5)
+        ax2.set_title("Composite Waveform (1st + 3rd + 5th Harmonic)"); ax2.legend(ncol=2, loc="upper center"); ax2.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Ideal square wave for reference
-    sq_ideal = 2.5 * np.sign(np.sin(2 * np.pi * f_sq * t_sq))
-
-    fig1, (ax1a, ax1b) = plt.subplots(2, 1, figsize=(10, 8))
-
-    # Individual harmonics
-    ax1a.plot(t_sq * 1e3, h1, "b-", linewidth=1.5, label=f"1st (500 Hz): {4*2.5/np.pi:.3f} V", alpha=0.8)
-    ax1a.plot(t_sq * 1e3, h3, "r-", linewidth=1.5, label=f"3rd (1500 Hz): {4*2.5/(3*np.pi):.3f} V", alpha=0.8)
-    ax1a.plot(t_sq * 1e3, h5, "g-", linewidth=1.5, label=f"5th (2500 Hz): {4*2.5/(5*np.pi):.3f} V", alpha=0.8)
-    ax1a.set_ylabel("Voltage (V)")
-    ax1a.set_title("Individual Fourier Harmonics of a 500 Hz Square Wave")
-    ax1a.legend()
-    ax1a.grid(True, alpha=0.3)
-
-    # Composite vs ideal
-    ax1b.plot(t_sq * 1e3, sq_ideal, "k--", linewidth=1, label="Ideal square wave", alpha=0.5)
-    ax1b.plot(t_sq * 1e3, composite, "b-", linewidth=2, label="Sum of 3 harmonics")
-    ax1b.set_xlabel("Time (ms)")
-    ax1b.set_ylabel("Voltage (V)")
-    ax1b.set_title("Composite Waveform (1st + 3rd + 5th Harmonic)")
-    ax1b.legend()
-    ax1b.grid(True, alpha=0.3)
-
-    fig1.tight_layout()
+    fig1 = _make()
     fig1
     return
 
@@ -140,7 +131,7 @@ def _(mo):
         """
         ## 8.2.3 Discrete Fourier Transform — Frequency Bins
 
-        A 512-point DFT at f_s = 16 kHz has frequency resolution Δf = 31.25 Hz.
+        A 256-point DFT at f_s = 8 kHz has frequency resolution Δf = 31.25 Hz.
         A 1500 Hz tone appears at bin k = 48 (= 1500 / 31.25). The stem plot shows
         the discrete nature of the DFT spectrum.
         """
@@ -150,42 +141,33 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    N_dft = 512
-    fs_dft = 16000  # Hz
-    delta_f = fs_dft / N_dft  # 31.25 Hz
-    f_tone = 1500  # Hz
-    k_tone = int(f_tone / delta_f)  # bin 48
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.2.3 DFT ---
+        N_d=256; fs_d=8000; delta_f=fs_d/N_d; f_tone=1500; k_tone=int(round(f_tone/delta_f))
+        n_d=np.arange(N_d); x_d=np.sin(2*np.pi*f_tone/fs_d*n_d)
+        X_d=np.fft.fft(x_d); X_mag=2*np.abs(X_d[:N_d//2])/N_d; f_bins=np.arange(N_d//2)*delta_f
 
-    # Generate signal: 1500 Hz tone
-    n_dft = np.arange(N_dft)
-    x_dft = np.sin(2 * np.pi * f_tone / fs_dft * n_dft)
+        fig, (ax, axz) = plt.subplots(2, 1, figsize=(10, 7.5), gridspec_kw={"height_ratios": [3, 2]})
+        ml, sl, bl = ax.stem(f_bins/1e3, X_mag, linefmt="b-", markerfmt="b.", basefmt="k-")
+        sl.set_linewidth(0.6); ml.set_markersize(3)
+        ax.plot(f_bins[k_tone]/1e3, X_mag[k_tone], "ro", markersize=10, zorder=5, label=f"Bin {k_tone}: f = {f_bins[k_tone]:.0f} Hz")
+        ax.annotate(f"k = {k_tone}\nf = k·Δf = {f_bins[k_tone]:.0f} Hz", xy=(f_bins[k_tone]/1e3, X_mag[k_tone]),
+                    xytext=(f_bins[k_tone]/1e3+0.5, X_mag[k_tone]-0.25), fontsize=10,
+                    arrowprops=dict(arrowstyle="->", color="red"), color="red")
+        ax.set_xlabel("Frequency (kHz)"); ax.set_ylabel("Magnitude")
+        ax.set_title(f"256-point DFT (f_s = 8 kHz, Δf = {delta_f} Hz)")
+        ax.set_xlim(0, fs_d/2/1e3); ax.set_ylim(0, 1.15); ax.legend(); ax.grid(True, alpha=0.3)
+        kz=np.arange(k_tone-8, k_tone+9)
+        axz.stem(kz, X_mag[kz], linefmt="b-", markerfmt="bo", basefmt="k-")
+        axz.plot(k_tone, X_mag[k_tone], "ro", markersize=9, zorder=5)
+        axz.set_xticks(kz[::2]); axz.set_xlabel("Bin index k (each bin is Δf = 31.25 Hz wide)"); axz.set_ylabel("Magnitude")
+        axz.set_title("Zoom on bins 40–56: the on-bin tone lands entirely in bin 48 (no leakage)")
+        axz.set_ylim(-0.05, 1.15); axz.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Compute DFT magnitude (single-sided)
-    X_dft = np.fft.fft(x_dft)
-    X_mag = 2 * np.abs(X_dft[:N_dft // 2]) / N_dft
-    f_bins = np.arange(N_dft // 2) * delta_f
-
-    fig3, ax3 = plt.subplots(figsize=(10, 5))
-    markerline, stemlines, baseline = ax3.stem(f_bins / 1e3, X_mag, linefmt="b-", markerfmt="b.", basefmt="k-")
-    stemlines.set_linewidth(0.5)
-    markerline.set_markersize(2)
-
-    # Highlight the tone bin
-    ax3.plot(f_bins[k_tone] / 1e3, X_mag[k_tone], "ro", markersize=10, zorder=5,
-             label=f"Bin {k_tone}: f = {f_bins[k_tone]:.0f} Hz")
-    ax3.annotate(f"k = {k_tone}\nf = {f_bins[k_tone]:.0f} Hz",
-                 xy=(f_bins[k_tone] / 1e3, X_mag[k_tone]),
-                 xytext=(f_bins[k_tone] / 1e3 + 0.8, X_mag[k_tone] - 0.1),
-                 fontsize=10, arrowprops=dict(arrowstyle="->", color="red"), color="red")
-
-    ax3.set_xlabel("Frequency (kHz)")
-    ax3.set_ylabel("Magnitude")
-    ax3.set_title(f"512-point DFT (f_s = 16 kHz, Δf = {delta_f} Hz)")
-    ax3.set_xlim(0, fs_dft / 2 / 1e3)
-    ax3.legend()
-    ax3.grid(True, alpha=0.3)
-
-    fig3.tight_layout()
+    fig3 = _make()
     fig3
     return
 
@@ -196,11 +178,11 @@ def _(np, plt):
 def _(mo):
     mo.md(
         """
-        ## 8.5.1 FIR Filter — Lowpass Magnitude Response
+        ## 8.5.1 FIR Filter — 4-Tap Moving Average
 
-        An 11-tap FIR lowpass filter with a cutoff at f_s/4 (Hamming window).
-        The magnitude response shows the passband, transition band, and stopband
-        attenuation characteristic of windowed FIR designs.
+        The 4-tap moving average y[n] = 0.25(x[n] + x[n−1] + x[n−2] + x[n−3]) from
+        Example 8.5.1 is a simple FIR lowpass filter. Its magnitude response is
+        −3 dB at about 0.114f_s and has nulls at f_s/4 and f_s/2.
         """
     )
     return
@@ -208,51 +190,37 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    # Design an 11-tap FIR lowpass using windowed sinc method
-    M_fir = 11
-    fc_fir = 0.25  # normalized cutoff (f_s/4)
-    n_fir = np.arange(M_fir)
-    mid = (M_fir - 1) / 2
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.5.1 FIR: 4-tap moving average (Example 8.5.1) ---
+        h_f=np.full(4, 0.25); n_f=np.arange(len(h_f))
+        N_fr=2048; w_f=np.linspace(0, np.pi, N_fr)
+        H_f=np.exp(-1j*np.outer(w_f, n_f))@h_f
+        H_mag_f=20*np.log10(np.abs(H_f)+1e-12); f_norm=w_f/np.pi
+        # -3 dB point: |sin(2w)/(4 sin(w/2))| = 1/sqrt(2); solve by bisection on the main lobe
+        lo, hi = 1e-6, np.pi/2
+        for _ in range(80):
+            mid=(lo+hi)/2
+            if abs(np.sin(2*mid)/(4*np.sin(mid/2)))>1/np.sqrt(2): lo=mid
+            else: hi=mid
+        f3_f=lo/np.pi
 
-    # Sinc filter coefficients
-    h_fir = np.where(n_fir == mid, 2 * fc_fir,
-                     np.sin(2 * np.pi * fc_fir * (n_fir - mid)) / (np.pi * (n_fir - mid)))
-    # Hamming window
-    window = 0.54 - 0.46 * np.cos(2 * np.pi * n_fir / (M_fir - 1))
-    h_fir = h_fir * window
-    h_fir = h_fir / np.sum(h_fir)  # normalize
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7))
+        ax1.stem(n_f, h_f, linefmt="b-", markerfmt="bo", basefmt="k-")
+        ax1.set_xlabel("Tap Index n"); ax1.set_ylabel("h[n]"); ax1.set_xlim(-0.5, 3.5); ax1.set_ylim(0, 0.32)
+        ax1.set_title("4-Tap Moving-Average Impulse Response: h[n] = 0.25 for n = 0…3"); ax1.grid(True, alpha=0.3)
+        ax2.plot(f_norm, H_mag_f, "b-", linewidth=2, label=r"$|H(e^{j\omega})|$")
+        ax2.axhline(y=-3, color="gray", linestyle=":", alpha=0.8, label="−3 dB")
+        ax2.plot(f3_f, -3, "go", markersize=8, zorder=5, label=f"−3 dB at {f3_f:.3f}×(f_s/2) = {f3_f/2:.3f}f_s")
+        ax2.axvline(x=0.5, color="red", linestyle="--", alpha=0.6, label="Null at f_s/4")
+        ax2.axvline(x=1.0, color="purple", linestyle="--", alpha=0.6, label="Null at f_s/2")
+        ax2.set_xlabel("Normalized Frequency (×f_s/2)"); ax2.set_ylabel("Magnitude (dB)")
+        ax2.set_title("4-Tap Moving-Average Magnitude Response"); ax2.set_xlim(0, 1.02); ax2.set_ylim(-50, 5)
+        ax2.legend(fontsize=9, loc="lower left"); ax2.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Frequency response
-    N_freq = 1024
-    w_fir = np.linspace(0, np.pi, N_freq)
-    H_fir = np.zeros(N_freq, dtype=complex)
-    for k_idx in range(M_fir):
-        H_fir += h_fir[k_idx] * np.exp(-1j * w_fir * k_idx)
-
-    H_mag_fir = 20 * np.log10(np.abs(H_fir) + 1e-12)
-    f_norm = w_fir / np.pi  # 0 to 1 (normalized to f_s/2)
-
-    fig4, (ax4a, ax4b) = plt.subplots(2, 1, figsize=(10, 7))
-
-    # Coefficients
-    markerline4, stemlines4, baseline4 = ax4a.stem(n_fir, h_fir, linefmt="b-", markerfmt="bo", basefmt="k-")
-    ax4a.set_xlabel("Tap Index")
-    ax4a.set_ylabel("Coefficient Value")
-    ax4a.set_title("11-Tap FIR Lowpass Filter Coefficients (Hamming Window)")
-    ax4a.grid(True, alpha=0.3)
-
-    # Magnitude response
-    ax4b.plot(f_norm, H_mag_fir, "b-", linewidth=2)
-    ax4b.axvline(x=0.5, color="red", linestyle="--", alpha=0.6, label="Cutoff (f_s/4)")
-    ax4b.axhline(y=-3, color="gray", linestyle=":", alpha=0.6, label="-3 dB")
-    ax4b.set_xlabel("Normalized Frequency (×f_s/2)")
-    ax4b.set_ylabel("Magnitude (dB)")
-    ax4b.set_title("FIR Lowpass Magnitude Response")
-    ax4b.set_ylim(-80, 5)
-    ax4b.legend()
-    ax4b.grid(True, alpha=0.3)
-
-    fig4.tight_layout()
+    fig4 = _make()
     fig4
     return
 
@@ -275,34 +243,24 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    # H(z) = b0 / (1 - a1 * z^-1)
-    b0_iir = 0.1
-    a1_iir = 0.9
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.5.2 IIR ---
+        b0=0.1; a1=0.9; w_i=np.linspace(0, np.pi, 1000)
+        z_i=np.exp(1j*w_i); H_i=b0/(1-a1*z_i**(-1))
+        H_dc=b0/(1-a1); H_nyq=b0/(1+a1)
 
-    w_iir = np.linspace(0, np.pi, 1000)
-    z_iir = np.exp(1j * w_iir)
-    H_iir = b0_iir / (1 - a1_iir * z_iir**(-1))
-    H_mag_iir = np.abs(H_iir)
-    H_mag_iir_db = 20 * np.log10(H_mag_iir + 1e-12)
+        fig, ax = plt.subplots(figsize=(10, 5))
+        ax.plot(w_i/np.pi, 20*np.log10(np.abs(H_i)+1e-12), "b-", linewidth=2)
+        ax.axhline(y=-3, color="gray", linestyle=":", alpha=0.6, label="−3 dB")
+        ax.plot(0, 20*np.log10(H_dc), "go", markersize=8, label=f"DC: |H| = {H_dc:.1f} ({20*np.log10(H_dc):.1f} dB)")
+        ax.plot(1, 20*np.log10(H_nyq), "ro", markersize=8, label=f"Nyquist: |H| = {H_nyq:.4f} ({20*np.log10(H_nyq):.1f} dB)".replace("(-", "(−"))
+        ax.set_xlabel("Normalized Frequency (×π rad/sample)"); ax.set_ylabel("Magnitude (dB)")
+        ax.set_title("IIR Lowpass: H(z) = 0.1 / (1 − 0.9z⁻¹)"); ax.legend(fontsize=9); ax.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    fig5, ax5 = plt.subplots(figsize=(10, 5))
-    ax5.plot(w_iir / np.pi, H_mag_iir_db, "b-", linewidth=2)
-    ax5.axhline(y=-3, color="gray", linestyle=":", alpha=0.6, label="-3 dB")
-
-    # Mark DC and Nyquist values
-    H_dc = b0_iir / (1 - a1_iir)
-    H_nyq = b0_iir / (1 + a1_iir)
-    ax5.plot(0, 20 * np.log10(H_dc), "go", markersize=8, label=f"DC: |H| = {H_dc:.1f} ({20*np.log10(H_dc):.1f} dB)")
-    ax5.plot(1, 20 * np.log10(H_nyq), "ro", markersize=8,
-             label=f"Nyquist: |H| = {H_nyq:.4f} ({20*np.log10(H_nyq):.1f} dB)")
-
-    ax5.set_xlabel("Normalized Frequency (×π rad/sample)")
-    ax5.set_ylabel("Magnitude (dB)")
-    ax5.set_title("IIR Lowpass Filter: H(z) = 0.1 / (1 − 0.9z⁻¹)")
-    ax5.legend(fontsize=9)
-    ax5.grid(True, alpha=0.3)
-
-    fig5.tight_layout()
+    fig5 = _make()
     fig5
     return
 
@@ -317,7 +275,7 @@ def _(mo):
 
         White noise with PSD = 2 × 10⁻⁶ V²/Hz over a 10 kHz bandwidth produces
         total noise power of 0.02 V² (RMS voltage = 141 mV). Reducing the measurement
-        bandwidth to 2 kHz cuts the total noise power to 0.004 V² (RMS = 63 mV).
+        bandwidth to 1 kHz cuts the total noise power to 0.002 V² (RMS = 44.7 mV).
         """
     )
     return
@@ -325,34 +283,25 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    psd_val = 2e-6  # V²/Hz
-    bw_full = 10e3  # Hz
-    bw_reduced = 2e3  # Hz
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.6.1 PSD ---
+        psd_val=2e-6; bw_full=10e3; bw_red=1e3
+        f_psd=np.linspace(0, 15e3, 3001); psd_flat=np.full_like(f_psd, psd_val)
 
-    f_psd = np.linspace(0, 15e3, 1000)
-    psd_flat = np.full_like(f_psd, psd_val)
+        fig, ax = plt.subplots(figsize=(10, 5))
+        ax.plot(f_psd/1e3, psd_flat*1e6, "b-", linewidth=2, label="PSD = 2 × 10⁻⁶ V²/Hz")
+        m1=f_psd<=bw_full; m2=f_psd<=bw_red
+        ax.fill_between(f_psd[m1]/1e3, psd_flat[m1]*1e6, alpha=0.15, color="blue",
+                        label=f"10 kHz BW: P = {psd_val*bw_full:.3f} V², Vrms = {np.sqrt(psd_val*bw_full)*1e3:.1f} mV")
+        ax.fill_between(f_psd[m2]/1e3, psd_flat[m2]*1e6, alpha=0.3, color="green",
+                        label=f"1 kHz BW: P = {psd_val*bw_red:.3f} V², Vrms = {np.sqrt(psd_val*bw_red)*1e3:.1f} mV")
+        ax.set_xlabel("Frequency (kHz)"); ax.set_ylabel("PSD (×10⁻⁶ V²/Hz)")
+        ax.set_title("White Noise Power Spectral Density"); ax.set_ylim(0, 4); ax.legend(fontsize=9); ax.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    fig6, ax6 = plt.subplots(figsize=(10, 5))
-    ax6.plot(f_psd / 1e3, psd_flat * 1e6, "b-", linewidth=2, label="PSD = 2 mV²/Hz  (2 × 10⁻⁶ V²/Hz)")
-
-    # Shade full bandwidth
-    mask_full = f_psd <= bw_full
-    ax6.fill_between(f_psd[mask_full] / 1e3, psd_flat[mask_full] * 1e6, alpha=0.15, color="blue",
-                     label=f"10 kHz BW: P = {psd_val*bw_full*1e6:.0f} mV², Vrms = {np.sqrt(psd_val*bw_full)*1e3:.0f} mV")
-
-    # Shade reduced bandwidth
-    mask_reduced = f_psd <= bw_reduced
-    ax6.fill_between(f_psd[mask_reduced] / 1e3, psd_flat[mask_reduced] * 1e6, alpha=0.3, color="green",
-                     label=f"2 kHz BW: P = {psd_val*bw_reduced*1e6:.0f} mV², Vrms = {np.sqrt(psd_val*bw_reduced)*1e3:.0f} mV")
-
-    ax6.set_xlabel("Frequency (kHz)")
-    ax6.set_ylabel("PSD (mV²/Hz)")
-    ax6.set_title("White Noise Power Spectral Density")
-    ax6.set_ylim(0, 4)
-    ax6.legend(fontsize=9)
-    ax6.grid(True, alpha=0.3)
-
-    fig6.tight_layout()
+    fig6 = _make()
     fig6
     return
 
@@ -368,7 +317,9 @@ def _(mo):
         An audio signal sampled at f_s = 44.1 kHz (CD standard) has a Nyquist frequency
         of 22.05 kHz. A 25 kHz ultrasonic tone that leaks past the anti-aliasing filter
         aliases to f_alias = 44,100 − 25,000 = 19,100 Hz — an audible artifact
-        indistinguishable from a genuine 19.1 kHz tone.
+        indistinguishable from a genuine 19.1 kHz tone. The samples lie on a
+        phase-inverted 19.1 kHz sinusoid, because a tone above f_s/2 folds back with
+        its phase reversed.
         """
     )
     return
@@ -376,60 +327,40 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    fs_alias = 44100  # Hz
-    f_signal = 25000  # Hz  (above Nyquist)
-    f_alias = fs_alias - f_signal  # 19100 Hz
-    f_legit = 3000  # a legitimate audio tone for context
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.1.5 Sampling and Aliasing ---
+        fs_al=44100; f_sig=25000; f_al=fs_al-f_sig; f_nyq_al=fs_al/2
+        t_c=np.linspace(0, 2e-3, 50000)
+        x_ultra=0.5*np.sin(2*np.pi*f_sig*t_c)
+        # A tone above f_s/2 folds back with its phase reversed:
+        # 0.5 sin(2π·25k·n/f_s) = −0.5 sin(2π·19.1k·n/f_s) exactly.
+        x_alias_c=-0.5*np.sin(2*np.pi*f_al*t_c)
+        n_s=np.arange(0, 2e-3, 1/fs_al)
+        x_ultra_s=0.5*np.sin(2*np.pi*f_sig*n_s)
 
-    # Continuous-time representation (high sample rate for smooth curves)
-    t_cont = np.linspace(0, 2e-3, 50000)
-    x_legit = np.sin(2 * np.pi * f_legit * t_cont)
-    x_ultra = 0.5 * np.sin(2 * np.pi * f_signal * t_cont)
-    x_alias_cont = 0.5 * np.sin(2 * np.pi * f_alias * t_cont)
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
+        ax1.plot(t_c*1e3, x_ultra, "r-", linewidth=0.5, alpha=0.3, label="25 kHz original (continuous)")
+        ax1.plot(t_c*1e3, x_alias_c, "b-", linewidth=1.5, alpha=0.7, label="19.1 kHz alias (phase-inverted)")
+        ax1.plot(n_s[:40]*1e3, x_ultra_s[:40], "ko", markersize=4, zorder=5, label="Samples at 44.1 kHz")
+        ax1.set_xlabel("Time (ms)"); ax1.set_ylabel("Amplitude")
+        ax1.set_title("Aliasing: 25 kHz Tone Sampled at 44.1 kHz Appears as 19.1 kHz")
+        ax1.set_xlim(0, 0.5); ax1.set_ylim(-0.7, 0.95); ax1.legend(fontsize=9, ncol=3, loc="upper center"); ax1.grid(True, alpha=0.3)
 
-    # Sampled points
-    n_samp = np.arange(0, 2e-3, 1 / fs_alias)
-    x_legit_samp = np.sin(2 * np.pi * f_legit * n_samp)
-    x_ultra_samp = 0.5 * np.sin(2 * np.pi * f_signal * n_samp)
+        ax2.axvline(x=f_nyq_al/1e3, color="red", linestyle="--", linewidth=2, label=f"Nyquist = {f_nyq_al/1e3:.2f} kHz")
+        ax2.annotate("", xy=(f_al/1e3, 0.6), xytext=(f_sig/1e3, 0.6),
+                     arrowprops=dict(arrowstyle="<->", color="purple", lw=2))
+        ax2.annotate("Folds back", xy=((f_al+f_sig)/2/1e3, 0.65), fontsize=10, ha="center", color="purple")
+        ax2.bar(f_sig/1e3, 0.5, width=0.3, color="red", alpha=0.7, label="25 kHz (original)")
+        ax2.bar(f_al/1e3, 0.5, width=0.3, color="blue", alpha=0.7, label="19.1 kHz (alias)")
+        ax2.axvspan(0, 20, alpha=0.08, color="green", label="Audible band (0–20 kHz)")
+        ax2.set_xlabel("Frequency (kHz)"); ax2.set_ylabel("Magnitude")
+        ax2.set_title("Spectral Folding Around the Nyquist Frequency")
+        ax2.set_xlim(0, 30); ax2.set_ylim(0, 1); ax2.legend(fontsize=9, loc="upper left"); ax2.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Frequency domain illustration
-    f_axis = np.linspace(0, fs_alias, 2000)
-    f_nyq = fs_alias / 2
-
-    fig7, (ax7a, ax7b) = plt.subplots(2, 1, figsize=(10, 8))
-
-    # Time domain: show the 25 kHz tone and its 19.1 kHz alias
-    ax7a.plot(t_cont * 1e3, x_ultra, "r-", linewidth=0.5, alpha=0.3, label="25 kHz original (continuous)")
-    ax7a.plot(t_cont * 1e3, x_alias_cont, "b-", linewidth=1.5, alpha=0.7, label="19.1 kHz alias (reconstructed)")
-    ax7a.plot(n_samp[:40] * 1e3, x_ultra_samp[:40], "ko", markersize=4, zorder=5, label="Sample points at 44.1 kHz")
-    ax7a.set_xlabel("Time (ms)")
-    ax7a.set_ylabel("Amplitude")
-    ax7a.set_title("Aliasing: 25 kHz Tone Sampled at 44.1 kHz Appears as 19.1 kHz")
-    ax7a.set_xlim(0, 0.5)
-    ax7a.legend(fontsize=9)
-    ax7a.grid(True, alpha=0.3)
-
-    # Frequency domain: spectral folding diagram
-    ax7b.axvline(x=f_nyq / 1e3, color="red", linestyle="--", linewidth=2, label=f"Nyquist = {f_nyq/1e3:.2f} kHz")
-    ax7b.annotate("", xy=(f_alias / 1e3, 0.6), xytext=(f_signal / 1e3, 0.6),
-                  arrowprops=dict(arrowstyle="<->", color="purple", lw=2))
-    ax7b.annotate("Folds back", xy=((f_alias + f_signal) / 2 / 1e3, 0.65),
-                  fontsize=10, ha="center", color="purple")
-    # Original signal bar
-    ax7b.bar(f_signal / 1e3, 0.5, width=0.3, color="red", alpha=0.7, label="25 kHz (original)")
-    # Alias bar
-    ax7b.bar(f_alias / 1e3, 0.5, width=0.3, color="blue", alpha=0.7, label="19.1 kHz (alias)")
-    # Audio band
-    ax7b.axvspan(0, 20, alpha=0.08, color="green", label="Audible band (0–20 kHz)")
-    ax7b.set_xlabel("Frequency (kHz)")
-    ax7b.set_ylabel("Magnitude")
-    ax7b.set_title("Spectral Folding Around the Nyquist Frequency")
-    ax7b.set_xlim(0, 30)
-    ax7b.set_ylim(0, 1)
-    ax7b.legend(fontsize=9)
-    ax7b.grid(True, alpha=0.3)
-
-    fig7.tight_layout()
+    fig7 = _make()
     fig7
     return
 
@@ -444,7 +375,8 @@ def _(mo):
 
         An amplitude-modulated vibration signal x(t) = (1 + 0.5 cos(2π·8t)) × cos(2π·200t)
         has a 200 Hz carrier modulated at 8 Hz. The analytic signal z(t) = x(t) + jx̂(t)
-        recovers the envelope A(t) = |z(t)| = 1 + 0.5 cos(2π·8t) cleanly.
+        recovers the envelope A(t) = |z(t)| = 1 + 0.5 cos(2π·8t) cleanly. As in
+        Example 8.2.6, N = 1024 samples at f_s = 2048 Hz are used.
         """
     )
     return
@@ -452,46 +384,34 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    fs_ht = 2048  # Hz
-    t_ht = np.arange(0, 1.0, 1 / fs_ht)
-    fc_ht = 200  # carrier
-    fm_ht = 8  # modulation
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.2.6 Hilbert Transform (N = 1024 at f_s = 2048 Hz, as in Example 8.2.6) ---
+        fs_ht=2048; N_ht=1024; t_ht=np.arange(N_ht)/fs_ht
+        fc_ht=200; fm_ht=8
+        env_true=1+0.5*np.cos(2*np.pi*fm_ht*t_ht)
+        x_am=env_true*np.cos(2*np.pi*fc_ht*t_ht)
+        X_fft=np.fft.fft(x_am)
+        # keep k = 0 and k = N/2, double k = 1…N/2−1, zero k = N/2+1…N−1
+        h_ht=np.zeros(N_ht); h_ht[0]=1; h_ht[1:N_ht//2]=2; h_ht[N_ht//2]=1
+        z_ht=np.fft.ifft(X_fft*h_ht); env_ext=np.abs(z_ht)
 
-    # AM signal
-    envelope_true = 1 + 0.5 * np.cos(2 * np.pi * fm_ht * t_ht)
-    x_am = envelope_true * np.cos(2 * np.pi * fc_ht * t_ht)
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7))
+        ax1.plot(t_ht, x_am, "b-", linewidth=0.5, alpha=0.6, label="AM signal x(t)")
+        ax1.plot(t_ht, env_true, "r-", linewidth=2, label="True envelope")
+        ax1.plot(t_ht, -env_true, "r-", linewidth=2, alpha=0.5)
+        ax1.set_ylabel("Amplitude"); ax1.set_title("AM Signal: 200 Hz Carrier Modulated at 8 Hz (m = 50%), N = 1024 at 2048 Hz")
+        ax1.set_ylim(-1.7, 2.1); ax1.legend(fontsize=9, ncol=2, loc="upper center"); ax1.grid(True, alpha=0.3)
+        ax2.plot(t_ht, env_ext, "b-", linewidth=2, label="Extracted envelope |z[n]|")
+        ax2.plot(t_ht, env_true, "r--", linewidth=1.5, alpha=0.7, label="True envelope")
+        ax2.axhline(y=1.5, color="gray", linestyle=":", alpha=0.5, label="Max = 1.5")
+        ax2.axhline(y=0.5, color="gray", linestyle=":", alpha=0.5, label="Min = 0.5")
+        ax2.set_xlabel("Time (s)"); ax2.set_ylabel("Envelope Amplitude"); ax2.set_ylim(0.3, 1.9)
+        ax2.set_title("Hilbert Transform Envelope Extraction"); ax2.legend(fontsize=9, ncol=4, loc="upper center"); ax2.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Compute analytic signal via FFT
-    X_fft = np.fft.fft(x_am)
-    N_ht = len(X_fft)
-    h_ht = np.zeros(N_ht)
-    h_ht[0] = 1
-    h_ht[1:N_ht // 2] = 2
-    h_ht[N_ht // 2] = 1
-    z_ht = np.fft.ifft(X_fft * h_ht)
-    envelope_extracted = np.abs(z_ht)
-
-    fig8, (ax8a, ax8b) = plt.subplots(2, 1, figsize=(10, 7))
-
-    ax8a.plot(t_ht, x_am, "b-", linewidth=0.5, alpha=0.6, label="AM signal x(t)")
-    ax8a.plot(t_ht, envelope_true, "r-", linewidth=2, label="True envelope: 1 + 0.5cos(2π·8t)")
-    ax8a.plot(t_ht, -envelope_true, "r-", linewidth=2, alpha=0.5)
-    ax8a.set_ylabel("Amplitude")
-    ax8a.set_title("AM Signal: 200 Hz Carrier Modulated at 8 Hz (m = 50%)")
-    ax8a.legend(fontsize=9)
-    ax8a.grid(True, alpha=0.3)
-
-    ax8b.plot(t_ht, envelope_extracted, "b-", linewidth=2, label="Extracted envelope |z(t)|")
-    ax8b.plot(t_ht, envelope_true, "r--", linewidth=1.5, alpha=0.7, label="True envelope")
-    ax8b.axhline(y=1.5, color="gray", linestyle=":", alpha=0.5, label="Max = 1.5")
-    ax8b.axhline(y=0.5, color="gray", linestyle=":", alpha=0.5, label="Min = 0.5")
-    ax8b.set_xlabel("Time (s)")
-    ax8b.set_ylabel("Envelope Amplitude")
-    ax8b.set_title("Hilbert Transform Envelope Extraction")
-    ax8b.legend(fontsize=9)
-    ax8b.grid(True, alpha=0.3)
-
-    fig8.tight_layout()
+    fig8 = _make()
     fig8
     return
 
@@ -515,53 +435,39 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    fs_bt = 10000  # Hz
-    T_bt = 1 / fs_bt
-    fc_bt = 2000  # desired digital cutoff
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.4.4 Bilinear Transform ---
+        fs_bt=10000; T_bt=1/fs_bt; fc_bt=2000
+        wc_dig=2*np.pi*fc_bt/fs_bt
+        Wc_an=(2/T_bt)*np.tan(wc_dig/2)
+        f_an=np.logspace(1, 4.5, 2000)
+        Ha=Wc_an/(1j*2*np.pi*f_an+Wc_an); Ha_dB=20*np.log10(np.abs(Ha))
+        b0_bt=0.4208; a1_bt=-0.1584
+        f_dig=np.linspace(1, fs_bt/2, 4000); w_dig=2*np.pi*f_dig/fs_bt
+        z_bt=np.exp(1j*w_dig)
+        Hd=b0_bt*(1+z_bt**(-1))/(1+a1_bt*z_bt**(-1))
+        Hd_dB=20*np.log10(np.abs(Hd)+1e-12)
+        # The bilinear design places the digital -3 dB point exactly at f_c (prewarped).
+        Hd_fc=b0_bt*(1+np.exp(-1j*wc_dig))/(1+a1_bt*np.exp(-1j*wc_dig))
 
-    # Pre-warped analog cutoff
-    wc_dig = 2 * np.pi * fc_bt / fs_bt  # 0.4π rad/sample
-    Wc_analog = (2 / T_bt) * np.tan(wc_dig / 2)  # pre-warped
+        fig, ax = plt.subplots(figsize=(10, 6))
+        ax.semilogx(f_an, Ha_dB, "b-", linewidth=2, label="Analog prototype H_a(s)")
+        ax.semilogx(f_dig, Hd_dB, "r-", linewidth=2, label="Digital filter H(z) via bilinear")
+        ax.axhline(y=-3, color="gray", linestyle=":", alpha=0.6, label="−3 dB")
+        ax.axvline(x=fc_bt, color="green", linestyle="--", alpha=0.7, label=f"f_c = {fc_bt} Hz")
+        ax.axvline(x=fs_bt/2, color="orange", linestyle="--", alpha=0.5, label=f"Nyquist = {fs_bt//2} Hz")
+        ax.plot(fc_bt, 20*np.log10(abs(Hd_fc)), "ro", markersize=8, zorder=5)
+        ax.annotate(f"|H| = {20*np.log10(abs(Hd_fc)):.2f} dB at {fc_bt} Hz".replace("-", "−"), xy=(fc_bt, -3),
+                    xytext=(250, -14), fontsize=10,
+                    arrowprops=dict(arrowstyle="->", color="red"), color="red")
+        ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Magnitude (dB)")
+        ax.set_title("Bilinear Transform: Analog vs Digital (f_s = 10 kHz)")
+        ax.set_xlim(10, 10000); ax.set_ylim(-40, 5); ax.legend(fontsize=9, loc="lower left"); ax.grid(True, alpha=0.3, which="both")
+        fig.tight_layout()
+        return fig
 
-    # Analog prototype: Ha(s) = Wc / (s + Wc)
-    f_analog = np.logspace(1, 4.5, 1000)  # Hz
-    s_a = 1j * 2 * np.pi * f_analog
-    Ha = Wc_analog / (s_a + Wc_analog)
-    Ha_dB = 20 * np.log10(np.abs(Ha))
-
-    # Digital filter from bilinear transform
-    # H(z) = 0.4208(1 + z⁻¹) / (1 − 0.1584z⁻¹)
-    b0_bt = 0.4208
-    a1_bt = -0.1584
-    f_digital = np.linspace(1, fs_bt / 2, 1000)
-    w_dig = 2 * np.pi * f_digital / fs_bt
-    z_bt = np.exp(1j * w_dig)
-    Hd = b0_bt * (1 + z_bt**(-1)) / (1 + a1_bt * z_bt**(-1))
-    Hd_dB = 20 * np.log10(np.abs(Hd) + 1e-12)
-
-    fig9, ax9 = plt.subplots(figsize=(10, 6))
-    ax9.semilogx(f_analog, Ha_dB, "b-", linewidth=2, label="Analog prototype H_a(s)")
-    ax9.semilogx(f_digital, Hd_dB, "r-", linewidth=2, label="Digital filter H(z) via bilinear")
-    ax9.axhline(y=-3, color="gray", linestyle=":", alpha=0.6, label="−3 dB")
-    ax9.axvline(x=fc_bt, color="green", linestyle="--", alpha=0.7, label=f"f_c = {fc_bt} Hz")
-    ax9.axvline(x=fs_bt / 2, color="orange", linestyle="--", alpha=0.5, label=f"Nyquist = {fs_bt//2} Hz")
-
-    # Mark −3 dB point on digital filter
-    idx_3db = np.argmin(np.abs(Hd_dB - (-3)))
-    ax9.plot(f_digital[idx_3db], Hd_dB[idx_3db], "ro", markersize=8, zorder=5)
-    ax9.annotate(f"−3 dB at {f_digital[idx_3db]:.0f} Hz", xy=(f_digital[idx_3db], -3),
-                 xytext=(f_digital[idx_3db] * 1.5, -8), fontsize=10,
-                 arrowprops=dict(arrowstyle="->", color="red"), color="red")
-
-    ax9.set_xlabel("Frequency (Hz)")
-    ax9.set_ylabel("Magnitude (dB)")
-    ax9.set_title("Bilinear Transform: Analog Prototype vs Digital Implementation (f_s = 10 kHz)")
-    ax9.set_xlim(10, 10000)
-    ax9.set_ylim(-40, 5)
-    ax9.legend(fontsize=9)
-    ax9.grid(True, alpha=0.3, which="both")
-
-    fig9.tight_layout()
+    fig9 = _make()
     fig9
     return
 
@@ -575,9 +481,10 @@ def _(mo):
         ## 8.5.7 Allpass Filter — Group Delay Equalization
 
         An allpass filter has unity magnitude at all frequencies (|H(e^jω)| = 1)
-        but reshapes the phase response. A second-order allpass section with
-        coefficients a₁ = −1.38, a₂ = 0.69 demonstrates flat magnitude with a
-        peaked group delay — used to equalize IIR filter phase distortion.
+        but reshapes the phase response. As in Example 8.5.7, two second-order
+        sections, (a₁, a₂) = (−1.34, 0.49) and (−0.89, 0.52), flatten the passband
+        group delay of a 4th-order 0.5 dB Chebyshev I lowpass (edge 0.4π) from
+        1.86–7.06 samples to about 10.7 ± 0.5 samples.
         """
     )
     return
@@ -585,47 +492,57 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    # Second-order allpass: H(z) = (a2 + a1*z^-1 + z^-2) / (1 + a1*z^-1 + a2*z^-2)
-    a1_ap = -1.38
-    a2_ap = 0.69
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        def _gd_poly(c, w):
+            """Group delay (samples) contributed by polynomial c[0] + c[1]z^-1 + ..."""
+            c=np.asarray(c, dtype=float); k=np.arange(len(c))
+            E=np.exp(-1j*np.outer(w, k))
+            return np.real((E@(k*c))/(E@c))
 
-    w_ap = np.linspace(0.001, np.pi, 1000)
-    z_ap = np.exp(1j * w_ap)
+        def grp_delay(b, a, w):
+            """Group delay of H(z) = B(z)/A(z) in samples, evaluated analytically."""
+            return _gd_poly(b, w)-_gd_poly(a, w)
+        # --- 8.5.7 Allpass group delay equalization (Example 8.5.7) ---
+        # Base filter: 4th-order Chebyshev I, 0.5 dB ripple, passband edge 0.4π
+        # (scipy.signal.cheby1(4, 0.5, 0.4) coefficients, hard-coded to avoid a scipy dependency).
+        b_ch=[0.03044487, 0.12177948, 0.18266922, 0.12177948, 0.03044487]
+        a_ch=[1.0, -1.38342128, 1.47205854, -0.80124616, 0.22859037]
+        ap_secs=[(-1.34, 0.49), (-0.89, 0.52)]
+        w_ap=np.linspace(0, np.pi, 2001)
+        gd_secs=[grp_delay([a2, a1, 1.0], [1.0, a1, a2], w_ap) for a1, a2 in ap_secs]
+        gd_pair=gd_secs[0]+gd_secs[1]
+        gd_base=grp_delay(b_ch, a_ch, w_ap)
+        gd_eq=gd_base+gd_pair
+        pb=w_ap<=0.4*np.pi+1e-12
+        eq_mid=(gd_eq[pb].max()+gd_eq[pb].min())/2; eq_half=(gd_eq[pb].max()-gd_eq[pb].min())/2
 
-    H_ap = (a2_ap + a1_ap * z_ap**(-1) + z_ap**(-2)) / (1 + a1_ap * z_ap**(-1) + a2_ap * z_ap**(-2))
-    H_ap_mag = np.abs(H_ap)
-    H_ap_phase = np.unwrap(np.angle(H_ap))
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
+        ax1.plot(w_ap/np.pi, gd_secs[0], "b-", linewidth=1.5, label="Section 1 (a₁ = −1.34, a₂ = 0.49)")
+        ax1.plot(w_ap/np.pi, gd_secs[1], "g-", linewidth=1.5, label="Section 2 (a₁ = −0.89, a₂ = 0.52)")
+        ax1.plot(w_ap/np.pi, gd_pair, "k-", linewidth=2, label="Cascade of both sections")
+        ax1.axvspan(0, 0.4, alpha=0.08, color="orange", label="Passband (0–0.4π)")
+        ax1.set_xlabel("Normalized Frequency (×π rad/sample)"); ax1.set_ylabel("Group Delay (samples)")
+        ax1.set_title("Second-Order Allpass Equalizer Sections (|H| = 1 at all frequencies)")
+        ax1.set_xlim(0, 1); ax1.set_ylim(0, 15); ax1.legend(fontsize=9, loc="upper right"); ax1.grid(True, alpha=0.3)
+        w_pb=w_ap<=0.5*np.pi+1e-12
+        ax2.plot(w_ap[w_pb]/np.pi, gd_base[w_pb], "r-", linewidth=2,
+                 label=f"Chebyshev I alone: {gd_base[0]:.2f} → {gd_base[np.argmin(abs(w_ap-0.4*np.pi))]:.2f} samples")
+        ax2.plot(w_ap[w_pb]/np.pi, gd_eq[w_pb], "b-", linewidth=2,
+                 label=f"Equalized: {eq_mid:.1f} ± {eq_half:.1f} samples over the passband")
+        ax2.axhspan(gd_eq[pb].min(), gd_eq[pb].max(), xmax=0.8, alpha=0.15, color="blue")
+        ax2.axvline(x=0.4, color="gray", linestyle="--", alpha=0.7, label="Passband edge 0.4π")
+        ax2.annotate("", xy=(0.02, eq_mid), xytext=(0.02, gd_base[0]),
+                     arrowprops=dict(arrowstyle="<->", color="purple", lw=1.5))
+        ax2.annotate(f"Added latency ≈ {gd_eq[pb].mean()-gd_base[0]:.1f} samples\n(≈ {(gd_eq[pb].mean()-gd_base[0])/48:.3f} ms at 48 kHz)",
+                     xy=(0.03, (eq_mid+gd_base[0])/2), fontsize=9, color="purple", va="center")
+        ax2.set_xlabel("Normalized Frequency (×π rad/sample)"); ax2.set_ylabel("Group Delay (samples)")
+        ax2.set_title("Passband Group Delay Before and After Equalization")
+        ax2.set_xlim(0, 0.5); ax2.set_ylim(0, 15); ax2.legend(fontsize=9, loc="upper right"); ax2.grid(True, alpha=0.3)
+        fig.tight_layout()
+        return fig
 
-    # Group delay = -d(phase)/d(omega)
-    dw = w_ap[1] - w_ap[0]
-    grp_delay = -np.gradient(H_ap_phase, dw)
-
-    fig10, (ax10a, ax10b) = plt.subplots(2, 1, figsize=(10, 7))
-
-    # Magnitude (should be ~1 everywhere)
-    ax10a.plot(w_ap / np.pi, 20 * np.log10(H_ap_mag + 1e-12), "b-", linewidth=2)
-    ax10a.set_ylabel("Magnitude (dB)")
-    ax10a.set_title("Second-Order Allpass Filter (a₁ = −1.38, a₂ = 0.69)")
-    ax10a.set_ylim(-1, 1)
-    ax10a.axhline(y=0, color="gray", linestyle=":", alpha=0.5, label="0 dB (unity gain)")
-    ax10a.legend()
-    ax10a.grid(True, alpha=0.3)
-
-    # Group delay
-    ax10b.plot(w_ap / np.pi, grp_delay, "r-", linewidth=2, label="Group delay τ(ω)")
-    peak_idx = np.argmax(grp_delay)
-    ax10b.plot(w_ap[peak_idx] / np.pi, grp_delay[peak_idx], "go", markersize=8, zorder=5)
-    ax10b.annotate(f"Peak: {grp_delay[peak_idx]:.1f} samples\nat ω = {w_ap[peak_idx]/np.pi:.2f}π",
-                   xy=(w_ap[peak_idx] / np.pi, grp_delay[peak_idx]),
-                   xytext=(w_ap[peak_idx] / np.pi + 0.15, grp_delay[peak_idx] - 1),
-                   fontsize=10, arrowprops=dict(arrowstyle="->", color="green"), color="green")
-    ax10b.set_xlabel("Normalized Frequency (×π rad/sample)")
-    ax10b.set_ylabel("Group Delay (samples)")
-    ax10b.set_title("Group Delay — Used to Equalize IIR Filter Phase Distortion")
-    ax10b.legend()
-    ax10b.grid(True, alpha=0.3)
-
-    fig10.tight_layout()
+    fig10 = _make()
     fig10
     return
 
@@ -636,12 +553,14 @@ def _(np, plt):
 def _(mo):
     mo.md(
         """
-        ## 8.6.6 Wavelet Transform — Multi-Level Decomposition
+        ## 8.6.6 Wavelet Transform — db4 Decomposition and Denoising
 
         A 3-level discrete wavelet transform decomposes a signal (f_s = 8 kHz) into
         frequency bands by iteratively splitting the approximation coefficients.
         Each level halves the bandwidth: Level 1 detail = 2–4 kHz,
         Level 2 = 1–2 kHz, Level 3 = 0.5–1 kHz, Level 3 approx = 0–0.5 kHz.
+        As in Example 8.6.6, a db4 wavelet is used on a noisy signal (σ = 0.5), and
+        the details are soft-thresholded at λ = σ√(2 ln N) = 1.862 to denoise it.
         """
     )
     return
@@ -649,74 +568,73 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    fs_wt = 8000  # Hz
-    N_wt = 1024
-    t_wt = np.arange(N_wt) / fs_wt
+    # Same code as scripts/generate_images.py, so the notebook and book figure agree.
+    def _make():
+        # --- 8.6.6 Wavelet Transform: db4 decomposition and soft-threshold denoising (Example 8.6.6) ---
+        fs_wt=8000; N_wt=1024; t_wt=np.arange(N_wt)/fs_wt
+        # Piecewise-smooth test signal: 100 Hz sine + 2 V step (40–90 ms) + 0.5 ms, 4 V transient at 60 ms.
+        # Wavelet thresholding suits signals like this: the smooth part lives in a₃ and the edges
+        # give a few large detail coefficients that survive the threshold.
+        sine_wt=np.sin(2*np.pi*100*t_wt)
+        step_wt=np.where((t_wt>=0.04)&(t_wt<0.09), 2.0, 0.0)
+        pulse_wt=np.zeros(N_wt); pc=int(0.06*fs_wt); pulse_wt[pc-2:pc+2]=4.0
+        sig_wt=sine_wt+step_wt+pulse_wt
+        sigma_wt=0.5
+        noisy_wt=sig_wt+sigma_wt*np.random.default_rng(8).standard_normal(N_wt)
 
-    # Create a test signal: chirp + transient pulse
-    # Chirp from 100 Hz to 3000 Hz
-    f0_wt = 100
-    f1_wt = 3000
-    chirp = np.sin(2 * np.pi * (f0_wt * t_wt + (f1_wt - f0_wt) / (2 * t_wt[-1]) * t_wt**2))
-    # Add a transient pulse at t = 0.06 s
-    pulse_center = int(0.06 * fs_wt)
-    pulse = np.zeros(N_wt)
-    pulse[pulse_center - 4:pulse_center + 4] = 2.0
-    signal_wt = chirp + pulse
+        # Daubechies-4 (8-tap) orthonormal filters, periodized (same as pywt mode="periodization")
+        db4_lo=np.array([-0.010597401784997278, 0.032883011666982945, 0.030841381835986965, -0.18703481171888114,
+                         -0.02798376941698385, 0.6308807679295904, 0.7148465705525415, 0.23037781330885523])
+        db4_hi=np.array([(-1)**(k+1)*db4_lo[::-1][k] for k in range(8)])
 
-    # Simple Haar wavelet DWT (no scipy dependency)
-    def haar_dwt_level(x):
-        """One level of Haar DWT: returns (approx, detail)."""
-        n = len(x) // 2 * 2  # ensure even
-        x = x[:n]
-        approx = (x[0::2] + x[1::2]) / np.sqrt(2)
-        detail = (x[0::2] - x[1::2]) / np.sqrt(2)
-        return approx, detail
+        def dwt_per(x, lo=db4_lo, hi=db4_hi):
+            n=len(x); L=len(lo); k=np.arange(n//2)
+            idx=(2*k[:, None]+L//2-np.arange(L)[None, :]) % n
+            return x[idx]@lo, x[idx]@hi
 
-    # 3-level decomposition
-    a1, d1 = haar_dwt_level(signal_wt)   # Level 1
-    a2, d2 = haar_dwt_level(a1)           # Level 2
-    a3, d3 = haar_dwt_level(a2)           # Level 3
+        def idwt_per(a, d, lo=db4_lo, hi=db4_hi):
+            n=2*len(a); L=len(lo); x=np.zeros(n); k=np.arange(len(a))
+            for j in range(L):
+                idx=(2*k+L//2-j) % n
+                np.add.at(x, idx, a*lo[j]+d*hi[j])
+            return x
 
-    fig11, axes11 = plt.subplots(5, 1, figsize=(10, 10), sharex=False)
+        a_lv=noisy_wt; details=[]
+        for _ in range(3):
+            a_lv, d_lv=dwt_per(a_lv); details.append(d_lv)
+        lam_wt=sigma_wt*np.sqrt(2*np.log(N_wt))
+        soft=lambda d: np.sign(d)*np.maximum(np.abs(d)-lam_wt, 0)
+        rec=a_lv
+        for d_lv in reversed(details):
+            rec=idwt_per(rec, soft(d_lv))
+        den_wt=rec
 
-    # Original signal
-    axes11[0].plot(t_wt * 1e3, signal_wt, "b-", linewidth=0.8)
-    axes11[0].set_ylabel("Amplitude")
-    axes11[0].set_title("Original Signal (chirp 100–3000 Hz + transient pulse)")
-    axes11[0].set_xlim(0, t_wt[-1] * 1e3)
-    axes11[0].grid(True, alpha=0.3)
+        fig, axes = plt.subplots(6, 1, figsize=(10, 13))
+        tm=t_wt[-1]*1e3
+        axes[0].plot(t_wt*1e3, noisy_wt, color="0.6", linewidth=0.6, label="Noisy input (σ = 0.5)")
+        axes[0].plot(t_wt*1e3, sig_wt, "b-", linewidth=0.8, label="Clean signal")
+        axes[0].set_ylabel("Amplitude"); axes[0].set_title("Input: 100 Hz sine + step (40–90 ms) + transient at 60 ms, f_s = 8 kHz, N = 1024")
+        axes[0].set_xlim(0, tm); axes[0].legend(fontsize=8, ncol=2, loc="upper right"); axes[0].grid(True, alpha=0.3)
+        info=[("d₁", "Level 1 Detail: 2–4 kHz", "r-"), ("d₂", "Level 2 Detail: 1–2 kHz", "g-"), ("d₃", "Level 3 Detail: 0.5–1 kHz", "m-")]
+        for i, (lab, ttl, sty) in enumerate(info):
+            d_lv=details[i]; ax=axes[i+1]
+            ax.plot(np.linspace(0, tm, len(d_lv)), d_lv, sty, linewidth=0.8)
+            ax.axhline(lam_wt, color="k", linestyle=":", alpha=0.7); ax.axhline(-lam_wt, color="k", linestyle=":", alpha=0.7)
+            ax.set_ylabel(lab); ax.set_xlim(0, tm); ax.grid(True, alpha=0.3)
+            ax.set_title(f"{ttl} ({len(d_lv)} coeff), dotted lines at ±λ = ±{lam_wt:.3f}")
+        axes[4].plot(np.linspace(0, tm, len(a_lv)), a_lv, "k-", linewidth=0.8)
+        axes[4].set_ylabel("a₃"); axes[4].set_xlim(0, tm); axes[4].grid(True, alpha=0.3)
+        axes[4].set_title(f"Level 3 Approximation: 0–0.5 kHz ({len(a_lv)} coeff, not thresholded)")
+        axes[5].plot(t_wt*1e3, sig_wt, "b-", linewidth=0.8, alpha=0.6, label="Clean signal")
+        axes[5].plot(t_wt*1e3, den_wt, "r-", linewidth=0.9, label="Denoised (db4, soft threshold)")
+        axes[5].set_ylabel("Amplitude"); axes[5].set_xlim(0, tm); axes[5].grid(True, alpha=0.3)
+        rms_n=np.sqrt(np.mean((noisy_wt-sig_wt)**2)); rms_d=np.sqrt(np.mean((den_wt-sig_wt)**2))
+        axes[5].set_title(f"Reconstruction from soft-thresholded details (RMS error {rms_n:.2f} → {rms_d:.2f})"); axes[5].legend(fontsize=8, ncol=2, loc="upper right")
+        axes[5].set_xlabel("Time (ms)")
+        fig.tight_layout()
+        return fig
 
-    # Level 1 detail (2–4 kHz)
-    t_d1 = np.linspace(0, t_wt[-1] * 1e3, len(d1))
-    axes11[1].plot(t_d1, d1, "r-", linewidth=0.8)
-    axes11[1].set_ylabel("d₁")
-    axes11[1].set_title("Level 1 Detail: 2–4 kHz (512 coefficients)")
-    axes11[1].grid(True, alpha=0.3)
-
-    # Level 2 detail (1–2 kHz)
-    t_d2 = np.linspace(0, t_wt[-1] * 1e3, len(d2))
-    axes11[2].plot(t_d2, d2, "g-", linewidth=0.8)
-    axes11[2].set_ylabel("d₂")
-    axes11[2].set_title("Level 2 Detail: 1–2 kHz (256 coefficients)")
-    axes11[2].grid(True, alpha=0.3)
-
-    # Level 3 detail (0.5–1 kHz)
-    t_d3 = np.linspace(0, t_wt[-1] * 1e3, len(d3))
-    axes11[3].plot(t_d3, d3, "m-", linewidth=0.8)
-    axes11[3].set_ylabel("d₃")
-    axes11[3].set_title("Level 3 Detail: 0.5–1 kHz (128 coefficients)")
-    axes11[3].grid(True, alpha=0.3)
-
-    # Level 3 approximation (0–0.5 kHz)
-    t_a3 = np.linspace(0, t_wt[-1] * 1e3, len(a3))
-    axes11[4].plot(t_a3, a3, "k-", linewidth=0.8)
-    axes11[4].set_ylabel("a₃")
-    axes11[4].set_title("Level 3 Approximation: 0–0.5 kHz (128 coefficients)")
-    axes11[4].set_xlabel("Time (ms)")
-    axes11[4].grid(True, alpha=0.3)
-
-    fig11.tight_layout()
+    fig11 = _make()
     fig11
     return
 
