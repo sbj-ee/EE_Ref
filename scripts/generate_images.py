@@ -2973,183 +2973,281 @@ save(fig, "ch08_wavelet.png")
 # ============================================================
 print("Chapter 9: Electromagnetics")
 
-# --- 9.2.5 B-H Hysteresis ---
-B_sat_h=1.8; H_c_h=50; B_r_h=1.2
-k_h=np.tan(B_r_h/B_sat_h*np.pi/2)/H_c_h; H_max_h=500
-H_up=np.linspace(-H_max_h, H_max_h, 1000)
-H_dn=np.linspace(H_max_h, -H_max_h, 1000)
-B_up=B_sat_h*(2/np.pi)*np.arctan(k_h*(H_up+H_c_h))
-B_dn=B_sat_h*(2/np.pi)*np.arctan(k_h*(H_dn-H_c_h))
+# Figure code shared verbatim with scripts/09_electromagnetics.py (one function per figure).
 
-fig, ax = plt.subplots(figsize=(9, 7))
-ax.plot(H_up, B_up, "b-", linewidth=2, label="Magnetizing (H increasing)")
-ax.plot(H_dn, B_dn, "r-", linewidth=2, label="Demagnetizing (H decreasing)")
-idx_rem=np.argmin(np.abs(H_dn)); idx_coer=np.argmin(np.abs(B_dn))
-ax.plot(0, B_dn[idx_rem], "go", markersize=10, zorder=5)
-ax.annotate(f"B_r = {B_dn[idx_rem]:.2f} T\n(Remanence)", xy=(0, B_dn[idx_rem]),
-            xytext=(80, B_dn[idx_rem]+0.1), fontsize=10, color="green",
-            arrowprops=dict(arrowstyle="->", color="green"))
-ax.plot(H_dn[idx_coer], 0, "mo", markersize=10, zorder=5)
-ax.annotate(f"H_c = {abs(H_dn[idx_coer]):.0f} A/m\n(Coercivity)", xy=(H_dn[idx_coer], 0),
-            xytext=(H_dn[idx_coer]-180, -0.5), fontsize=10, color="purple",
-            arrowprops=dict(arrowstyle="->", color="purple"))
-ax.axhline(y=0, color="gray", linewidth=0.5); ax.axvline(x=0, color="gray", linewidth=0.5)
-ax.set_xlabel("Magnetic Field Intensity H (A/m)"); ax.set_ylabel("Flux Density B (T)")
-ax.set_title("B-H Hysteresis Loop — Soft Magnetic Material (Silicon Steel)")
-ax.legend(fontsize=10); ax.grid(True, alpha=0.3)
-ax.set_xlim(-H_max_h, H_max_h); ax.set_ylim(-2.0, 2.0)
-fig.tight_layout()
-save(fig, "ch09_hysteresis.png")
+def _c9_fig_hysteresis(np, plt):
+    # Arctangent hysteresis model: B = B_sat·(2/π)·arctan(k·(H ± H_c)).
+    # Descending branch (coming down from +saturation): H + H_c, so B = +B_r at H = 0.
+    # Ascending branch (coming up from −saturation):    H − H_c, so B = −B_r at H = 0.
+    B_sat = 1.8      # T, asymptote of the model
+    H_c = 50.0       # A/m, coercivity
+    B_r = 1.2        # T, remanence
+    k = np.tan(B_r / B_sat * np.pi / 2) / H_c
+    H_max = 500.0
+    H = np.linspace(-H_max, H_max, 1001)
+    B_desc = B_sat * (2 / np.pi) * np.arctan(k * (H + H_c))
+    B_asc = B_sat * (2 / np.pi) * np.arctan(k * (H - H_c))
 
-# --- 9.4.4 Skin Effect ---
-mu0_s=4*np.pi*1e-7; sig_cu=5.8e7; sig_al_s=3.5e7; sig_st=1.0e7; mur_st=200
-f_sk=np.logspace(0, 11, 1000)
-d_cu=1/np.sqrt(np.pi*f_sk*mu0_s*sig_cu)
-d_al=1/np.sqrt(np.pi*f_sk*mu0_s*sig_al_s)
-d_st=1/np.sqrt(np.pi*f_sk*mu0_s*mur_st*sig_st)
+    fig, ax = plt.subplots(figsize=(9, 7))
+    for s in (1, -1):
+        ax.axhline(y=s * B_sat, color="gray", linestyle="--", linewidth=1, alpha=0.7)
+    ax.text(-490, B_sat + 0.05, "B$_\\mathrm{sat}$ = 1.8 T (model asymptote)", fontsize=9, color="gray")
+    ax.plot(H[::-1], B_desc[::-1], "r-", linewidth=2,
+            label="Descending branch (H decreasing from +500 A/m)")
+    ax.plot(H, B_asc, "b-", linewidth=2,
+            label="Ascending branch (H increasing from \u2212500 A/m)")
+    # Direction arrows on each branch
+    for Hx, Bfun, col, dx in [(-200.0, lambda h: B_sat * (2 / np.pi) * np.arctan(k * (h + H_c)), "red", -40),
+                              (200.0, lambda h: B_sat * (2 / np.pi) * np.arctan(k * (h - H_c)), "blue", 40)]:
+        ax.annotate("", xy=(Hx + dx, Bfun(Hx + dx)), xytext=(Hx, Bfun(Hx)),
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2))
+    B_r0 = B_sat * (2 / np.pi) * np.arctan(k * H_c)
+    ax.plot(0, B_r0, "go", markersize=10, zorder=5)
+    ax.annotate(f"B$_\\mathrm{{r}}$ = {B_r0:.1f} T\n(remanence at H = 0)", xy=(0, B_r0),
+                xytext=(-340, 0.95), fontsize=10, color="green",
+                arrowprops=dict(arrowstyle="->", color="green"))
+    ax.plot(-H_c, 0, "mo", markersize=10, zorder=5)
+    ax.annotate(f"H = \u2212H$_\\mathrm{{c}}$ = \u2212{H_c:.0f} A/m\n(coercivity H$_\\mathrm{{c}}$ = {H_c:.0f} A/m)",
+                xy=(-H_c, 0), xytext=(-340, -0.65), fontsize=10, color="purple",
+                arrowprops=dict(arrowstyle="->", color="purple"))
+    B_pk = B_sat * (2 / np.pi) * np.arctan(k * (H_max + H_c))
+    ax.plot(H_max, B_pk, "ko", markersize=7, zorder=5, clip_on=False)
+    ax.annotate(f"{B_pk:.2f} T at H = {H_max:.0f} A/m", xy=(H_max, B_pk),
+                xytext=(220, 1.05), fontsize=10, color="black",
+                arrowprops=dict(arrowstyle="->", color="black"))
+    ax.axhline(y=0, color="gray", linewidth=0.5)
+    ax.axvline(x=0, color="gray", linewidth=0.5)
+    ax.set_xlabel("Magnetic Field Intensity H (A/m)")
+    ax.set_ylabel("Flux Density B (T)")
+    ax.set_title("B-H Hysteresis Loop — Soft Magnetic Material (Silicon Steel, Arctangent Model)")
+    ax.legend(fontsize=10, loc="lower right")
+    ax.grid(True, alpha=0.3)
+    ax.set_xlim(-H_max, H_max)
+    ax.set_ylim(-2.0, 2.0)
+    fig.tight_layout()
+    return fig
 
-fig, ax = plt.subplots(figsize=(10, 6))
-ax.loglog(f_sk, d_cu*1e3, "b-", linewidth=2, label="Copper (σ = 5.8×10⁷ S/m)")
-ax.loglog(f_sk, d_al*1e3, "r-", linewidth=2, label="Aluminum (σ = 3.5×10⁷ S/m)")
-ax.loglog(f_sk, d_st*1e3, "g-", linewidth=2, label="Mild Steel (σ = 10⁷, μᵣ = 200)")
-for fp, lab in [(60, "60 Hz"), (1e6, "1 MHz"), (10e9, "10 GHz")]:
-    dp=1/np.sqrt(np.pi*fp*mu0_s*sig_cu)
-    ax.plot(fp, dp*1e3, "ko", markersize=7, zorder=5)
-    txt=f"{dp*1e3:.1f} mm" if dp>1e-3 else f"{dp*1e6:.1f} μm"
-    ax.annotate(f"{lab}\nδ = {txt}", xy=(fp, dp*1e3), xytext=(fp*3, dp*1e3*2),
-                fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
-ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Skin Depth (mm)")
-ax.set_title("Skin Depth vs Frequency for Common Conductors")
-ax.legend(fontsize=9); ax.grid(True, alpha=0.3, which="both")
-ax.set_xlim(1, 1e11); ax.set_ylim(1e-4, 100)
-fig.tight_layout()
-save(fig, "ch09_skin_depth.png")
 
-# --- 9.5.6 TDR Transients ---
-Vs_t=1.0; Z0_t=50; Zs_t=50; ZL_t=150; v_p=2e8; ln_t=3
-td_t=ln_t/v_p; V_inc=Vs_t*Z0_t/(Zs_t+Z0_t)
-GL=(ZL_t-Z0_t)/(ZL_t+Z0_t); V_ref=GL*V_inc
-t_max_t=80e-9; t_a=np.linspace(0, t_max_t, 1000)
-V_src=np.zeros_like(t_a); V_ld=np.zeros_like(t_a)
-for i, t in enumerate(t_a):
-    vs=0; vl=0
-    if t>=0: vs+=V_inc
-    if t>=2*td_t: vs+=V_ref
-    if t>=td_t: vl+=V_inc+V_ref
-    V_src[i]=vs; V_ld[i]=vl
+def _c9_fig_skin_depth(np, plt):
+    mu0 = 4 * np.pi * 1e-7
+    sigma_cu = 5.8e7      # S/m (copper)
+    sigma_al = 3.5e7      # S/m (aluminum)
+    sigma_steel = 1.0e7   # S/m (mild steel)
+    mu_r_steel = 200
+    f = np.logspace(0, 11, 1000)
+    d_cu = 1 / np.sqrt(np.pi * f * mu0 * sigma_cu)
+    d_al = 1 / np.sqrt(np.pi * f * mu0 * sigma_al)
+    d_st = 1 / np.sqrt(np.pi * f * mu0 * mu_r_steel * sigma_steel)
 
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
-# Lattice diagram
-ax1.set_xlim(0, 3); ax1.set_ylim(0, 70); ax1.invert_yaxis()
-ax1.axvline(x=0, color="black", linewidth=2); ax1.axvline(x=3, color="black", linewidth=2)
-ax1.text(0, -3, "Source\n(50 Ω)", ha="center", fontsize=10, fontweight="bold")
-ax1.text(3, -3, "Load\n(150 Ω)", ha="center", fontsize=10, fontweight="bold")
-ax1.annotate("", xy=(3, 15), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-ax1.text(1.5, 4, f"V⁺ = {V_inc:.2f} V", fontsize=11, color="blue", ha="center", rotation=-15, fontweight="bold")
-ax1.annotate("", xy=(0, 30), xytext=(3, 15), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-ax1.text(1.5, 19, f"V⁻ = Γ_L × V⁺ = {V_ref:.2f} V", fontsize=11, color="red", ha="center", rotation=15, fontweight="bold")
-ax1.text(0.1, 33, "Γ_S = 0 (absorbed)", fontsize=9, color="gray", style="italic")
-for tn in [0, 15, 30]:
-    ax1.axhline(y=tn, color="gray", linestyle=":", alpha=0.3)
-    ax1.text(-0.2, tn, f"{tn} ns", fontsize=9, ha="right", va="center")
-ax1.set_xlabel("Position along line (m)"); ax1.set_ylabel("Time (ns)")
-ax1.set_title("Lattice (Bounce) Diagram: 50 Ω Source → 50 Ω Line → 150 Ω Load"); ax1.grid(False)
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.loglog(f, d_cu * 1e3, "b-", linewidth=2, label="Copper (σ = 5.8×10⁷ S/m)")
+    ax.loglog(f, d_al * 1e3, "r-", linewidth=2, label="Aluminum (σ = 3.5×10⁷ S/m)")
+    ax.loglog(f, d_st * 1e3, "g-", linewidth=2, label="Mild Steel (σ = 10⁷ S/m, μᵣ = 200)")
+    for fp, lab in [(60, "60 Hz"), (1e6, "1 MHz"), (10e9, "10 GHz")]:
+        dp = 1 / np.sqrt(np.pi * fp * mu0 * sigma_cu)
+        txt = f"{dp*1e3:.3g} mm" if dp > 1e-3 else f"{dp*1e6:.3g} μm"
+        ax.plot(fp, dp * 1e3, "ko", markersize=7, zorder=5)
+        ax.annotate(f"{lab}\nδ = {txt}", xy=(fp, dp * 1e3), xytext=(fp * 3, dp * 1e3 * 2.2),
+                    fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+    ax.set_xlabel("Frequency (Hz)")
+    ax.set_ylabel("Skin Depth (mm)")
+    ax.set_title("Skin Depth vs Frequency for Common Conductors")
+    ax.legend(fontsize=9)
+    ax.grid(True, alpha=0.3, which="both")
+    ax.set_xlim(1, 1e11)
+    ax.set_ylim(1e-4, 100)
+    fig.tight_layout()
+    return fig
 
-# Voltage vs time
-ax2.step(t_a*1e9, V_src, "b-", linewidth=2, where="post", label="V at source end")
-ax2.step(t_a*1e9, V_ld, "r-", linewidth=2, where="post", label="V at load end")
-ax2.axhline(y=0.75, color="green", linestyle="--", alpha=0.6, label="Steady state = 0.75 V")
-ax2.annotate(f"V⁺ = {V_inc:.2f} V", xy=(1, V_inc), xytext=(8, V_inc+0.1),
-             fontsize=10, color="blue", arrowprops=dict(arrowstyle="->", color="blue"))
-ax2.annotate(f"V_L = {V_inc+V_ref:.2f} V", xy=(td_t*1e9+1, V_inc+V_ref),
-             xytext=(td_t*1e9+10, V_inc+V_ref+0.1),
-             fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
-ax2.set_xlabel("Time (ns)"); ax2.set_ylabel("Voltage (V)")
-ax2.set_title("Voltage vs Time at Source and Load Ends")
-ax2.set_xlim(0, t_max_t*1e9); ax2.set_ylim(-0.1, 1.0); ax2.legend(fontsize=9); ax2.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "ch09_tdr.png")
 
-# --- 9.7.1 Shielding Effectiveness ---
-sig_al_se=3.5e7; sig_cu_ref=5.8e7; sig_r_se=sig_al_se/sig_cu_ref
-mu_r_se=1; t_se=1.5e-3; mu0_se=4*np.pi*1e-7
-f_se=np.logspace(3, 10, 1000)
-d_al_se=1/np.sqrt(np.pi*f_se*mu0_se*sig_al_se)
-A_loss=8.686*(t_se/d_al_se)
-R_loss=168-10*np.log10(f_se*mu_r_se/sig_r_se)
-SE_tot=A_loss+R_loss
+def _c9_fig_tdr(np, plt):
+    # Example 9.5.6: 1 V step, 50 Ω source, 50 Ω line (3 m, 2×10⁸ m/s), 150 Ω load
+    Vs, Z0, Zs, ZL = 1.0, 50.0, 50.0, 150.0
+    v_p, length = 2e8, 3.0
+    td = length / v_p                       # 15 ns
+    V_inc = Vs * Z0 / (Zs + Z0)             # 0.5 V
+    G_L = (ZL - Z0) / (ZL + Z0)             # 0.5
+    G_S = (Zs - Z0) / (Zs + Z0)             # 0
+    V_ref = G_L * V_inc                     # 0.25 V
+    t = np.linspace(0, 80e-9, 1601)
+    V_src = V_inc + V_ref * (t >= 2 * td)
+    V_ld = (V_inc + V_ref) * (t >= td)
 
-fig, ax = plt.subplots(figsize=(10, 6))
-ax.semilogx(f_se, A_loss, "b--", linewidth=1.5, label="Absorption loss A")
-ax.semilogx(f_se, R_loss, "r--", linewidth=1.5, label="Reflection loss R")
-ax.semilogx(f_se, SE_tot, "k-", linewidth=2.5, label="Total SE = A + R")
-f_m=1e8; d_m=1/np.sqrt(np.pi*f_m*mu0_se*sig_al_se)
-A_m=8.686*(t_se/d_m); R_m=168-10*np.log10(f_m*mu_r_se/sig_r_se)
-ax.plot(f_m, A_m+R_m, "go", markersize=10, zorder=5)
-ax.annotate(f"100 MHz: SE = {A_m+R_m:.0f} dB\n(A = {A_m:.0f}, R = {R_m:.0f})",
-            xy=(f_m, A_m+R_m), xytext=(f_m/10, A_m+R_m+100), fontsize=10, color="green",
-            arrowprops=dict(arrowstyle="->", color="green"))
-ax.axhline(y=60, color="orange", linestyle=":", linewidth=1.5, alpha=0.7, label="Target: 60 dB")
-ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Shielding Effectiveness (dB)")
-ax.set_title("Shielding Effectiveness — 1.5 mm Aluminum Enclosure")
-ax.legend(fontsize=9, loc="upper left"); ax.grid(True, alpha=0.3, which="both")
-ax.set_xlim(1e3, 1e10); ax.set_ylim(0, 2000)
-fig.tight_layout()
-save(fig, "ch09_shielding.png")
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 8))
+    td_ns = td * 1e9
+    ax1.set_xlim(0, length)
+    ax1.set_ylim(48, 0)                     # time increases downward
+    ax1.set_yticks([0, 15, 30, 45])
+    ax1.axvline(x=0, color="black", linewidth=2)
+    ax1.axvline(x=length, color="black", linewidth=2)
+    for tn in (15, 30, 45):
+        ax1.axhline(y=tn, color="gray", linestyle=":", alpha=0.5)
+    ax1.annotate("", xy=(length, td_ns), xytext=(0, 0),
+                 arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
+    ax1.annotate("", xy=(0, 2 * td_ns), xytext=(length, td_ns),
+                 arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
+    ax1.set_xlabel("Position along line (m)")
+    ax1.set_ylabel("Time (ns)")
+    ax1.set_title("Lattice (Bounce) Diagram: 50 Ω Source → 50 Ω Line → 150 Ω Load")
+    ax2.step(t * 1e9, V_src, "b-", linewidth=2, where="post", label="V at source end")
+    ax2.step(t * 1e9, V_ld, "r-", linewidth=2, where="post", label="V at load end")
+    ax2.axhline(y=Vs * ZL / (Zs + ZL), color="green", linestyle="--", alpha=0.6,
+                label=f"Steady state = {Vs*ZL/(Zs+ZL):.2f} V")
+    ax2.annotate(f"V⁺ = {V_inc:.2f} V", xy=(1, V_inc), xytext=(4, V_inc - 0.22),
+                 fontsize=10, color="blue", arrowprops=dict(arrowstyle="->", color="blue"))
+    ax2.annotate(f"V$_\\mathrm{{L}}$ = V⁺(1 + Γ$_\\mathrm{{L}}$) = {V_inc + V_ref:.2f} V at {td_ns:.0f} ns",
+                 xy=(td_ns + 0.5, V_inc + V_ref), xytext=(td_ns + 3, V_inc + V_ref + 0.12),
+                 fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
+    ax2.annotate(f"reflection reaches source at {2*td_ns:.0f} ns", xy=(2 * td_ns, 0.6),
+                 xytext=(2 * td_ns + 5, 0.45), fontsize=9, color="blue",
+                 arrowprops=dict(arrowstyle="->", color="blue"))
+    ax2.set_xlabel("Time (ns)")
+    ax2.set_ylabel("Voltage (V)")
+    ax2.set_title("Voltage vs Time at Source and Load Ends")
+    ax2.set_xlim(0, 80)
+    ax2.set_ylim(-0.1, 1.0)
+    ax2.legend(fontsize=9, loc="lower right")
+    ax2.grid(True, alpha=0.3)
+    fig.tight_layout()
+    # Labels along the lattice lines, rotated to the on-screen slope (after layout)
+    def _ang(p, q):
+        a = ax1.transData.transform(p)
+        b = ax1.transData.transform(q)
+        return np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0]))
+    ang_i = _ang((0, 0), (length, td_ns))
+    ang_r = _ang((length, td_ns), (0, 2 * td_ns)) + 180
+    ax1.annotate(f"V⁺ = {V_inc:.2f} V", xy=(length / 2, td_ns / 2), xytext=(0, 7),
+                 textcoords="offset points", rotation=ang_i, rotation_mode="anchor",
+                 ha="center", va="bottom", fontsize=11, color="blue", fontweight="bold")
+    ax1.annotate(f"V⁻ = Γ$_\\mathrm{{L}}$V⁺ = {G_L:.1f} × {V_inc:.2f} = {V_ref:.2f} V",
+                 xy=(length / 2, 1.5 * td_ns), xytext=(0, -7),
+                 textcoords="offset points", rotation=ang_r, rotation_mode="anchor",
+                 ha="center", va="top", fontsize=11, color="red", fontweight="bold")
+    ax1.text(0.06, 2 * td_ns + 1.5, f"Γ$_\\mathrm{{S}}$ = {G_S:.0f}: absorbed at the source", fontsize=9,
+             color="gray", style="italic", va="top")
+    ax1.text(length / 2, 44.3, f"{3*td_ns:.0f} ns: no further waves reach the load", fontsize=9,
+             color="gray", ha="center", va="bottom")
+    ax1.text(0.04, 47.6, "Source end (Z$_\\mathrm{S}$ = 50 Ω)", fontsize=9, fontweight="bold",
+             ha="left", va="bottom")
+    ax1.text(length - 0.04, 47.6, "Load end (Z$_\\mathrm{L}$ = 150 Ω, Γ$_\\mathrm{L}$ = 0.5)", fontsize=9,
+             fontweight="bold", ha="right", va="bottom")
+    return fig
 
-# --- 9.5.5 Microstrip Characteristic Impedance vs W/h ---
-def _ms_Z0_g(wh_ratio, er):
-    """Hammerstad approximate microstrip Z0 (Ω) and effective εᵣ."""
-    wh = wh_ratio
-    eta0 = 377.0
+
+def _c9_fig_shielding(np, plt):
+    sigma_al = 3.5e7
+    sigma_r = sigma_al / 5.8e7          # relative to copper
+    mu_r = 1
+    t_sh = 1.5e-3                       # 1.5 mm wall
+    mu0 = 4 * np.pi * 1e-7
+    f = np.logspace(3, 10, 1000)
+    delta = 1 / np.sqrt(np.pi * f * mu0 * sigma_al)
+    A = 8.686 * (t_sh / delta)
+    R = 168 - 10 * np.log10(f * mu_r / sigma_r)   # plane-wave reflection loss
+    SE = A + R
+    y_top = 300
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.axhspan(150, y_top, color="gray", alpha=0.12,
+               label="Above ~150 dB: theoretical only (not measurable)")
+    ax.semilogx(f, A, "b--", linewidth=1.5, label="Absorption loss A")
+    ax.semilogx(f, R, "r--", linewidth=1.5, label="Reflection loss R (plane wave)")
+    ax.semilogx(f, SE, "k-", linewidth=2.5, label="Total SE = A + R")
+    ax.axhline(y=60, color="orange", linestyle=":", linewidth=1.5, alpha=0.9, label="Target: 60 dB")
+    # Example 9.7.1 point (100 MHz) is far off scale: use the example's rounded δ = 8.51 μm
+    f_m = 1e8
+    d_m = round(1 / np.sqrt(np.pi * f_m * mu0 * sigma_al) * 1e6, 2) * 1e-6
+    A_m = 8.686 * t_sh / d_m
+    R_m = 168 - 10 * np.log10(f_m * mu_r / sigma_r)
+    ax.plot(f_m, R_m, "ro", markersize=8, zorder=5)
+    ax.annotate("", xy=(f_m, y_top), xytext=(f_m, 235),
+                arrowprops=dict(arrowstyle="-|>", color="green", lw=2))
+    ax.text(f_m * 0.8, 262,
+            f"100 MHz (Ex 9.7.1):\nA = {A_m:,.0f} dB, R = {R_m:.1f} dB\nA + R ≈ {A_m + R_m:,.0f} dB\n(off scale; theoretical)",
+            fontsize=9, color="green", ha="right", va="top")
+    ax.text(1.3e3, 292, "A and SE exceed 300 dB above ~2 MHz", fontsize=9, color="dimgray", va="top")
+    ax.set_xlabel("Frequency (Hz)")
+    ax.set_ylabel("Shielding Effectiveness (dB)")
+    ax.set_title("Shielding Effectiveness — 1.5 mm Aluminum Wall (Solid, No Apertures)")
+    ax.legend(fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3)
+    ax.grid(True, alpha=0.3, which="both")
+    ax.set_xlim(1e3, 1e10)
+    ax.set_ylim(0, y_top)
+    fig.tight_layout()
+    return fig
+
+
+def _c9_ms_Z0(wh, er, t_h=0.0):
+    """Hammerstad microstrip Z0 (Ω) and the zero-thickness εeff of §9.5.5.
+
+    t_h > 0 applies the copper-thickness width correction (effective width
+    W + ΔW, ΔW = (t/π)(1 + ln(2h/t)) for W/h ≥ 1/(2π)) to Z0 only.
+    """
+    eta0 = 376.73
     if wh < 1:
-        F = 6 + (2 * np.pi - 6) * np.exp(-(30.666 / wh) ** 0.7528)
-        Z = (eta0 / (2 * np.pi)) * np.log(F / wh + np.sqrt(1 + (2 / wh) ** 2))
         e = (er + 1) / 2 + (er - 1) / 2 * (1 / np.sqrt(1 + 12 / wh) + 0.04 * (1 - wh) ** 2)
     else:
         e = (er + 1) / 2 + (er - 1) / 2 / np.sqrt(1 + 12 / wh)
-        Z = (eta0 / (2 * np.pi * np.sqrt(e))) / (wh + 1.393 + 0.667 * np.log(wh + 1.444))
+    we = wh
+    if t_h > 0:
+        if wh >= 1 / (2 * np.pi):
+            we = wh + t_h / np.pi * (1 + np.log(2 / t_h))
+        else:
+            we = wh + t_h / np.pi * (1 + np.log(4 * np.pi * wh / t_h))
+    if we < 1:
+        Z = eta0 / (2 * np.pi * np.sqrt(e)) * np.log(8 / we + we / 4)
+    else:
+        Z = eta0 / (np.sqrt(e) * (we + 1.393 + 0.667 * np.log(we + 1.444)))
     return Z, e
 
-_wh_arr_g = np.linspace(0.05, 6.0, 800)
-_substrates_g = [
-    ("FR-4 (εᵣ = 4.3)",           4.3,  "blue"),
-    ("Rogers RO4003 (εᵣ = 3.55)", 3.55, "red"),
-    ("PTFE (εᵣ = 2.2)",           2.2,  "green"),
-]
 
-fig, (_ax5a_g, _ax5b_g) = plt.subplots(2, 1, figsize=(10, 9), sharex=True)
-for _lbl_g, _er_g, _c_g in _substrates_g:
-    _Z0v_g  = np.array([_ms_Z0_g(_w, _er_g)[0] for _w in _wh_arr_g])
-    _eefv_g = np.array([_ms_Z0_g(_w, _er_g)[1] for _w in _wh_arr_g])
-    _ax5a_g.plot(_wh_arr_g, _Z0v_g,  color=_c_g, linewidth=2, label=_lbl_g)
-    _ax5b_g.plot(_wh_arr_g, _eefv_g, color=_c_g, linewidth=2, label=_lbl_g)
+def _c9_fig_microstrip(np, plt):
+    t_h = 0.035 / 0.254          # 35 μm copper on 0.254 mm (t/h = 0.138)
+    wh_arr = np.linspace(0.05, 6.0, 800)
+    subs = [("FR-4 (εᵣ = 4.3)", 4.3, "blue"),
+            ("Rogers RO4003 (εᵣ = 3.55)", 3.55, "red"),
+            ("PTFE (εᵣ = 2.2)", 2.2, "green")]
+    fig, (axa, axb) = plt.subplots(2, 1, figsize=(10, 9), sharex=True)
+    for lbl, er, col in subs:
+        Zv = np.array([_c9_ms_Z0(w, er, t_h)[0] for w in wh_arr])
+        ev = np.array([_c9_ms_Z0(w, er)[1] for w in wh_arr])
+        axa.plot(wh_arr, Zv, color=col, linewidth=2, label=lbl + ", t = 35 μm")
+        axb.plot(wh_arr, ev, color=col, linewidth=2, label=lbl)
+    Z_t0 = np.array([_c9_ms_Z0(w, 4.3)[0] for w in wh_arr])
+    axa.plot(wh_arr, Z_t0, color="blue", linestyle="--", linewidth=1.2, alpha=0.7,
+             label="FR-4, t = 0 (for comparison)")
+    axa.axhline(y=50, color="gray", linestyle="--", alpha=0.7, linewidth=1.5, label="Z₀ = 50 Ω target")
+    axa.axhline(y=75, color="gray", linestyle=":", alpha=0.5, linewidth=1.5, label="Z₀ = 75 Ω target")
+    wh_ex = 1.81
+    Z_ex = _c9_ms_Z0(wh_ex, 4.3, t_h)[0]
+    Z_ex0, e_ex = _c9_ms_Z0(wh_ex, 4.3)
+    axa.plot(wh_ex, Z_ex, "ko", markersize=9, zorder=6)
+    axa.annotate(f"FR-4: W/h = {wh_ex}, Z₀ = {Z_ex:.1f} Ω (t = 35 μm)\n(t = 0 would give {Z_ex0:.1f} Ω)",
+                 xy=(wh_ex, Z_ex), xytext=(wh_ex + 0.8, Z_ex + 45), fontsize=9,
+                 arrowprops=dict(arrowstyle="->", color="black"))
+    axb.plot(wh_ex, e_ex, "ko", markersize=9, zorder=6)
+    axb.annotate(f"ε$_\\mathrm{{eff}}$ = {e_ex:.2f}", xy=(wh_ex, e_ex), xytext=(wh_ex + 0.8, e_ex - 0.25),
+                 fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+    axa.set_ylabel("Characteristic Impedance Z₀ (Ω)", fontsize=10)
+    axa.set_title("Microstrip Z₀ vs W/h (Hammerstad, 35 μm Copper on h = 0.254 mm, t/h = 0.138)", fontsize=11)
+    axa.legend(fontsize=9)
+    axa.grid(True, alpha=0.3)
+    axa.set_ylim(0, 200)
+    axb.set_xlabel("W/h  (Trace Width / Substrate Height)", fontsize=10)
+    axb.set_ylabel("Effective Dielectric Constant ε$_\\mathrm{eff}$", fontsize=10)
+    axb.set_title("Effective Dielectric Constant vs W/h (Zero-Thickness Formula)", fontsize=11)
+    axb.legend(fontsize=9)
+    axb.grid(True, alpha=0.3)
+    axb.set_xlim(0.05, 6)
+    fig.tight_layout()
+    return fig
 
-_ax5a_g.axhline(y=50, color="gray", linestyle="--", alpha=0.7, linewidth=1.5, label="Z₀ = 50 Ω target")
-_ax5a_g.axhline(y=75, color="gray", linestyle=":",  alpha=0.5, linewidth=1.5, label="Z₀ = 75 Ω target")
-_wh_ex_g = 1.81
-_Z0_ex_g, _eeff_ex_g = _ms_Z0_g(_wh_ex_g, 4.3)
-_ax5a_g.plot(_wh_ex_g, _Z0_ex_g,   "ko", markersize=9, zorder=6)
-_ax5a_g.annotate(
-    f"FR-4: W/h = {_wh_ex_g}, Z₀ = {_Z0_ex_g:.1f} Ω",
-    xy=(_wh_ex_g, _Z0_ex_g), xytext=(_wh_ex_g + 0.8, _Z0_ex_g + 20),
-    fontsize=9, arrowprops=dict(arrowstyle="->", color="black"),
-)
-_ax5b_g.plot(_wh_ex_g, _eeff_ex_g, "ko", markersize=9, zorder=6)
-_ax5b_g.annotate(
-    f"εeff = {_eeff_ex_g:.2f}",
-    xy=(_wh_ex_g, _eeff_ex_g), xytext=(_wh_ex_g + 0.8, _eeff_ex_g - 0.25),
-    fontsize=9, arrowprops=dict(arrowstyle="->", color="black"),
-)
-_ax5a_g.set_ylabel("Characteristic Impedance Z₀ (Ω)", fontsize=10)
-_ax5a_g.set_title("Microstrip Characteristic Impedance vs Trace Width Ratio (W/h)", fontsize=11)
-_ax5a_g.legend(fontsize=9); _ax5a_g.grid(True, alpha=0.3); _ax5a_g.set_ylim(0, 200)
-_ax5b_g.set_xlabel("W/h  (Trace Width / Substrate Height)", fontsize=10)
-_ax5b_g.set_ylabel("Effective Dielectric Constant εeff", fontsize=10)
-_ax5b_g.set_title("Effective Dielectric Constant vs W/h", fontsize=11)
-_ax5b_g.legend(fontsize=9); _ax5b_g.grid(True, alpha=0.3); _ax5b_g.set_xlim(0.05, 6)
-fig.tight_layout()
-save(fig, "ch09_microstrip_Z0.png")
+
+save(_c9_fig_hysteresis(np, plt), "ch09_hysteresis.png")      # 9.2.5
+save(_c9_fig_skin_depth(np, plt), "ch09_skin_depth.png")      # 9.4.4
+save(_c9_fig_tdr(np, plt), "ch09_tdr.png")                    # 9.5.6
+save(_c9_fig_shielding(np, plt), "ch09_shielding.png")        # 9.7.1
+save(_c9_fig_microstrip(np, plt), "ch09_microstrip_Z0.png")   # 9.5.5
 
 
 # ============================================================
