@@ -3318,22 +3318,22 @@ fig.tight_layout()
 save(fig, "ch10_boost.png")
 
 # --- 10.4.1 SPWM ---
-f_ref=60; f_car=5000; ma=0.8; Vdc=400
-t_sp=np.linspace(0, 1/f_ref, 10000)
+f_ref=60; f_car=20000; ma=0.85; Vdc=400  # Ex 10.4.1: full bridge, m_a = 0.85, 20 kHz
+t_sp=np.linspace(0, 1/f_ref, 200000)
 v_ref=ma*np.sin(2*np.pi*f_ref*t_sp)
 v_car=2*np.abs(2*(t_sp*f_car-np.floor(t_sp*f_car+0.5)))-1
-v_pwm=np.where(v_ref>v_car, Vdc/2, -Vdc/2)
+v_pwm=np.where(v_ref>v_car, Vdc, -Vdc)  # bipolar full-bridge output, ±V_dc
 
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
 ax1.plot(t_sp*1e3, v_ref, "b-", linewidth=2, label=f"Reference (60 Hz, m_a={ma})")
-ax1.plot(t_sp*1e3, v_car, "gray", linewidth=0.5, alpha=0.7, label="Carrier (5 kHz)")
+ax1.plot(t_sp*1e3, v_car, "gray", linewidth=0.5, alpha=0.7, label="Carrier (20 kHz)")
 ax1.set_ylabel("Normalized Amplitude"); ax1.set_title("SPWM: Reference vs Carrier"); ax1.legend(); ax1.grid(True, alpha=0.3)
 ax2.fill_between(t_sp*1e3, v_pwm, step="mid", alpha=0.3, color="orange")
 ax2.step(t_sp*1e3, v_pwm, "orange", linewidth=0.5, where="mid")
-V1p=ma*Vdc/2
-ax2.plot(t_sp*1e3, V1p*np.sin(2*np.pi*f_ref*t_sp), "b--", linewidth=2, label=f"Fundamental: V₁ = {V1p:.0f} V peak")
+V1p=ma*Vdc  # full bridge: V1(peak) = m_a × V_dc = 340 V
+ax2.plot(t_sp*1e3, V1p*np.sin(2*np.pi*f_ref*t_sp), "b--", linewidth=2, label=f"Fundamental: V₁ = {V1p:.0f} V peak ({V1p/np.sqrt(2):.1f} V rms)")
 ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("Output Voltage (V)")
-ax2.set_title("Inverter Output"); ax2.legend(); ax2.grid(True, alpha=0.3)
+ax2.set_title("Full-Bridge Inverter Output (bipolar ±400 V)"); ax2.legend(loc="upper right"); ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch10_spwm.png")
 
@@ -3447,8 +3447,11 @@ save(fig, "ch10_pfc.png")
 # --- 10.8.1 Battery Pack Voltage vs SOC ---
 soc_pct = np.linspace(0, 100, 200)
 soc_frac = soc_pct / 100.0
-ocv_cell = 3.0 + 1.2 * soc_frac - 0.35 * (1 - soc_frac) * np.exp(-20 * soc_frac) \
-           + 0.05 * np.log(soc_frac + 0.001) + 0.15 * soc_frac**2
+# Empirical NMC OCV shape, scaled to 3.0 V (0%), 3.70 V (50%), 4.20 V (100%)
+_ocv_shape = lambda s: 3.0 + 1.2 * s - 0.35 * (1 - s) * np.exp(-20 * s) + 0.05 * np.log(s + 0.001) + 0.15 * s**2
+_ocv_lin = lambda s: 3.0 + 1.2 * (_ocv_shape(s) - _ocv_shape(0.0)) / (_ocv_shape(1.0) - _ocv_shape(0.0))
+_k_mid = 4 * (_ocv_lin(0.5) - 3.70)
+ocv_cell = _ocv_lin(soc_frac) - _k_mid * soc_frac * (1 - soc_frac)
 n_cells = 96; R_pack = 0.192; I_load = 150
 ocv_pack = ocv_cell * n_cells
 v_loaded = ocv_pack - I_load * R_pack
@@ -3456,12 +3459,12 @@ v_loaded = ocv_pack - I_load * R_pack
 fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(soc_pct, ocv_pack, "b-", linewidth=2, label="Open-Circuit Voltage (no load)")
 ax.plot(soc_pct, v_loaded, "r--", linewidth=2, label=f"Terminal Voltage (150 A load, IR = {I_load * R_pack:.1f} V)")
-idx_50 = 100
-ax.annotate(f"Nominal: {ocv_pack[idx_50]:.0f} V",
-            xy=(50, ocv_pack[idx_50]), xytext=(60, ocv_pack[idx_50] + 15),
+v_nom = np.interp(50, soc_pct, ocv_pack); v_nom_loaded = np.interp(50, soc_pct, v_loaded)
+ax.annotate(f"Nominal (3.70 V/cell): {v_nom:.1f} V",
+            xy=(50, v_nom), xytext=(18, v_nom + 20),
             fontsize=10, color="blue", arrowprops=dict(arrowstyle="->", color="blue"))
-ax.annotate(f"Loaded: {v_loaded[idx_50]:.0f} V",
-            xy=(50, v_loaded[idx_50]), xytext=(60, v_loaded[idx_50] - 15),
+ax.annotate(f"Loaded (150 A): {v_nom_loaded:.1f} V",
+            xy=(50, v_nom_loaded), xytext=(60, v_nom_loaded - 15),
             fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
 ax.fill_between(soc_pct, v_loaded, ocv_pack, alpha=0.1, color="orange", label="IR voltage drop")
 ax.set_xlabel("State of Charge (%)"); ax.set_ylabel("Pack Voltage (V)")
@@ -3615,22 +3618,26 @@ ax1.set_xlim(-0.5, 15.5); ax1.set_ylim(0, 110)
 
 # Right: Cumulative energy and LCOS components
 capital = 28_000_000
-om_annual = np.array([cap * 0.80 * 365 * 6 for cap in capacity[1:]])  # $/year
-cum_energy = np.cumsum([cap * 0.80 * 365 for cap in capacity[1:]])  # MWh
-lcos_over_time = np.zeros(15)
-pw_factor_8 = np.array([(1 - (1.08)**(-n)) / 0.08 if n > 0 else 0 for n in range(1, 16)])
-for n in range(15):
-    pv_om = sum(om_annual[:n+1] / (1.08)**(np.arange(1, n+2)))
-    lcos_over_time[n] = (capital + pv_om) / cum_energy[n] if cum_energy[n] > 0 else 0
+# Year-t discharge with mid-year capacity (same convention as Ex 10.9.5: 355,875 MWh total)
+_t_yr = np.arange(1, 16)
+_e_yr = 100 * (1 - degradation_rate * (_t_yr - 0.5)) * 0.80 * 365   # MWh/yr
+_df = 1.08 ** (-_t_yr)
+_pw_cost = capital + np.cumsum(6 * _e_yr * _df)     # capex + PW of O&M
+_pw_energy = np.cumsum(_e_yr * _df)                    # PW of energy (discounted too)
+lcos_over_time = _pw_cost / _pw_energy
+_lcos15 = lcos_over_time[-1]
 
-ax2.plot(years_bess[1:], lcos_over_time, "r-", linewidth=2, marker="o", markersize=5)
-ax2.axhline(y=82.1, color="blue", linestyle="--", alpha=0.6, label="15-yr LCOS: $82.1/MWh")
-ax2.axhline(y=140, color="green", linestyle=":", alpha=0.6, label="Revenue: $140/MWh")
-ax2.fill_between(years_bess[1:], lcos_over_time, 140, where=(lcos_over_time < 140),
-                 alpha=0.1, color="green", label="Profit margin")
-ax2.set_xlabel("Project Year"); ax2.set_ylabel("LCOS ($/MWh)")
-ax2.set_title("Levelized Cost of Storage Over Project Life")
-ax2.legend(fontsize=9, loc="upper right"); ax2.grid(True, alpha=0.3)
+ax2.plot(_t_yr, lcos_over_time, "r-", linewidth=2, marker="o", markersize=5,
+        label="LCOS, cost and energy both discounted")
+ax2.axhline(y=_lcos15, color="red", linestyle="--", alpha=0.6, label=f"15-yr LCOS: ${_lcos15:.1f}/MWh")
+ax2.axhline(y=140, color="green", linestyle=":", linewidth=1.5, label="Revenue: $140/MWh")
+ax2.axhline(y=82.1, color="gray", linestyle="-.", alpha=0.7,
+           label="Shortcut (undiscounted energy): $82.1/MWh, misleading")
+ax2.annotate("Roughly break-even\n(\\$138–144/MWh vs \\$140/MWh)", xy=(15, _lcos15), xytext=(8.5, 215),
+            fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+ax2.set_xlabel("Project Year (analysis horizon)"); ax2.set_ylabel("LCOS ($/MWh)")
+ax2.set_title("Levelized Cost of Storage vs Analysis Horizon")
+ax2.legend(fontsize=8, loc="upper right"); ax2.grid(True, alpha=0.3)
 ax2.set_xlim(0.5, 15.5); ax2.set_ylim(0, 300)
 
 fig.tight_layout()

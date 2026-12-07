@@ -243,9 +243,10 @@ def _(mo):
         """
         ## 10.4.1 Single-Phase Inverter — Sinusoidal PWM
 
-        A single-phase inverter uses SPWM with a 60 Hz sinusoidal reference and
-        a 5 kHz triangular carrier. The modulation index m_a = 0.8 sets the output
-        fundamental amplitude. When the reference exceeds the carrier, the switch
+        A single-phase full-bridge inverter (V_dc = 400 V, bipolar output ±400 V)
+        uses SPWM with a 60 Hz sinusoidal reference and a 20 kHz triangular
+        carrier (Example 10.4.1). The modulation index m_a = 0.85 sets the output
+        fundamental to m_a × V_dc = 340 V peak (240.4 V rms). When the reference exceeds the carrier, the switch
         is ON; otherwise OFF.
         """
     )
@@ -255,11 +256,11 @@ def _(mo):
 @app.cell
 def _(np, plt):
     f_ref = 60  # Hz (fundamental)
-    f_carrier = 5000  # Hz (switching)
-    ma = 0.8  # modulation index
+    f_carrier = 20000  # Hz (switching)
+    ma = 0.85  # modulation index
     _Vdc = 400  # DC bus voltage
 
-    t_spwm = np.linspace(0, 1 / f_ref, 10000)  # one fundamental cycle
+    t_spwm = np.linspace(0, 1 / f_ref, 200000)  # one fundamental cycle
 
     # Reference and carrier
     v_ref = ma * np.sin(2 * np.pi * f_ref * t_spwm)
@@ -267,12 +268,12 @@ def _(np, plt):
     v_carrier = 2 * np.abs(2 * (t_spwm * f_carrier - np.floor(t_spwm * f_carrier + 0.5))) - 1
 
     # PWM output
-    v_pwm = np.where(v_ref > v_carrier, _Vdc / 2, -_Vdc / 2)
+    v_pwm = np.where(v_ref > v_carrier, _Vdc, -_Vdc)  # bipolar full bridge
 
     fig4, (ax4a, ax4b) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
 
     ax4a.plot(t_spwm * 1e3, v_ref, "b-", linewidth=2, label=f"Reference (60 Hz, m_a={ma})")
-    ax4a.plot(t_spwm * 1e3, v_carrier, "gray", linewidth=0.5, alpha=0.7, label="Carrier (5 kHz)")
+    ax4a.plot(t_spwm * 1e3, v_carrier, "gray", linewidth=0.5, alpha=0.7, label="Carrier (20 kHz)")
     ax4a.set_ylabel("Normalized Amplitude")
     ax4a.set_title("SPWM: Sinusoidal Reference vs Triangular Carrier")
     ax4a.legend()
@@ -281,9 +282,9 @@ def _(np, plt):
     ax4b.fill_between(t_spwm * 1e3, v_pwm, step="mid", alpha=0.3, color="orange")
     ax4b.step(t_spwm * 1e3, v_pwm, "orange", linewidth=0.5, where="mid")
     # Overlay fundamental
-    _V1_peak = ma * _Vdc / 2
+    _V1_peak = ma * _Vdc  # full bridge
     ax4b.plot(t_spwm * 1e3, _V1_peak * np.sin(2 * np.pi * f_ref * t_spwm), "b--", linewidth=2,
-              label=f"Fundamental: V₁ = {_V1_peak:.0f} V peak")
+              label=f"Fundamental: V₁ = {_V1_peak:.0f} V peak ({_V1_peak / np.sqrt(2):.1f} V rms)")
     ax4b.set_xlabel("Time (ms)")
     ax4b.set_ylabel("Output Voltage (V)")
     ax4b.set_title("Inverter Output (PWM Pulses and Fundamental)")
@@ -592,9 +593,11 @@ def _(np, plt):
     # NMC single-cell OCV vs SOC (typical curve)
     soc_pct = np.linspace(0, 100, 200)
     soc_frac = soc_pct / 100.0
-    # Empirical NMC OCV model: ~3.0 V at 0% to ~4.2 V at 100%
-    ocv_cell = 3.0 + 1.2 * soc_frac - 0.35 * (1 - soc_frac) * np.exp(-20 * soc_frac) \
-               + 0.05 * np.log(soc_frac + 0.001) + 0.15 * soc_frac**2
+    # Empirical NMC OCV shape, scaled to 3.0 V (0%), 3.70 V (50%), 4.20 V (100%)
+    _ocv_shape = lambda s: 3.0 + 1.2 * s - 0.35 * (1 - s) * np.exp(-20 * s) + 0.05 * np.log(s + 0.001) + 0.15 * s**2
+    _ocv_lin = lambda s: 3.0 + 1.2 * (_ocv_shape(s) - _ocv_shape(0.0)) / (_ocv_shape(1.0) - _ocv_shape(0.0))
+    _k_mid = 4 * (_ocv_lin(0.5) - 3.70)
+    ocv_cell = _ocv_lin(soc_frac) - _k_mid * soc_frac * (1 - soc_frac)
 
     n_cells = 96
     R_pack = 0.192  # Ω (96 × 2 mΩ)
@@ -608,13 +611,14 @@ def _(np, plt):
     ax_bms1.plot(soc_pct, v_loaded, "r--", linewidth=2, label=f"Terminal Voltage (150 A load, IR = {I_load * R_pack:.1f} V)")
 
     # Annotate nominal point at ~50% SOC
-    idx_50 = 100  # index for 50% SOC
-    ax_bms1.annotate(f"Nominal: {ocv_pack[idx_50]:.0f} V",
-                     xy=(50, ocv_pack[idx_50]), xytext=(60, ocv_pack[idx_50] + 15),
+    _v_nom = np.interp(50, soc_pct, ocv_pack)
+    _v_nom_loaded = np.interp(50, soc_pct, v_loaded)
+    ax_bms1.annotate(f"Nominal (3.70 V/cell): {_v_nom:.1f} V",
+                     xy=(50, _v_nom), xytext=(18, _v_nom + 20),
                      fontsize=10, color="blue",
                      arrowprops=dict(arrowstyle="->", color="blue"))
-    ax_bms1.annotate(f"Loaded: {v_loaded[idx_50]:.0f} V",
-                     xy=(50, v_loaded[idx_50]), xytext=(60, v_loaded[idx_50] - 15),
+    ax_bms1.annotate(f"Loaded (150 A): {_v_nom_loaded:.1f} V",
+                     xy=(50, _v_nom_loaded), xytext=(60, _v_nom_loaded - 15),
                      fontsize=10, color="red",
                      arrowprops=dict(arrowstyle="->", color="red"))
 
@@ -876,8 +880,10 @@ def _(mo):
 
         A 100 MWh LFP BESS degrades at 2.5% per year over 15 years. The left
         panel shows capacity fade from 100 MWh to 62.5 MWh. The right panel
-        shows the levelized cost of storage converging to $82.1/MWh, well below
-        the $140/MWh stacked revenue target.
+        shows the levelized cost of storage, with cost and energy both discounted
+        year by year, converging to about $138/MWh: roughly break-even against
+        the $140/MWh stacked revenue. Dividing discounted cost by undiscounted
+        energy gives $82.1/MWh, a misleading shortcut (see Example 10.9.5).
         """
     )
     return
@@ -903,23 +909,26 @@ def _(np, plt):
     ax_d1.set_ylim(0, 110)
 
     capital_bess = 28_000_000
-    om_annual = np.array([cap * 0.80 * 365 * 6 for cap in capacity_bess[1:]])
-    cum_energy = np.cumsum([cap * 0.80 * 365 for cap in capacity_bess[1:]])
-    lcos_over_time = np.zeros(15)
-    for n in range(15):
-        pv_om = sum(om_annual[:n+1] / (1.08)**(np.arange(1, n+2)))
-        lcos_over_time[n] = (capital_bess + pv_om) / cum_energy[n] if cum_energy[n] > 0 else 0
+    # Year-t discharge with mid-year capacity (same convention as Ex 10.9.5: 355,875 MWh total)
+    _t_yr = np.arange(1, 16)
+    _e_yr = 100 * (1 - degradation_rate * (_t_yr - 0.5)) * 0.80 * 365   # MWh/yr
+    _df = 1.08 ** (-_t_yr)
+    _pw_cost = capital_bess + np.cumsum(6 * _e_yr * _df)     # capex + PW of O&M
+    _pw_energy = np.cumsum(_e_yr * _df)                    # PW of energy (discounted too)
+    lcos_over_time = _pw_cost / _pw_energy
+    _lcos15 = lcos_over_time[-1]
 
-    ax_d2.plot(years_bess[1:], lcos_over_time, "r-", linewidth=2, marker="o", markersize=5)
-    ax_d2.axhline(y=82.1, color="blue", linestyle="--", alpha=0.6, label="15-yr LCOS: $82.1/MWh")
-    ax_d2.axhline(y=140, color="green", linestyle=":", alpha=0.6, label="Revenue: $140/MWh")
-    ax_d2.fill_between(years_bess[1:], lcos_over_time, 140, where=(lcos_over_time < 140),
-                     alpha=0.1, color="green", label="Profit margin")
-    ax_d2.set_xlabel("Project Year")
-    ax_d2.set_ylabel("LCOS ($/MWh)")
-    ax_d2.set_title("Levelized Cost of Storage Over Project Life")
-    ax_d2.legend(fontsize=9, loc="upper right")
-    ax_d2.grid(True, alpha=0.3)
+    ax_d2.plot(_t_yr, lcos_over_time, "r-", linewidth=2, marker="o", markersize=5,
+            label="LCOS, cost and energy both discounted")
+    ax_d2.axhline(y=_lcos15, color="red", linestyle="--", alpha=0.6, label=f"15-yr LCOS: ${_lcos15:.1f}/MWh")
+    ax_d2.axhline(y=140, color="green", linestyle=":", linewidth=1.5, label="Revenue: $140/MWh")
+    ax_d2.axhline(y=82.1, color="gray", linestyle="-.", alpha=0.7,
+               label="Shortcut (undiscounted energy): $82.1/MWh, misleading")
+    ax_d2.annotate("Roughly break-even\n(\\$138–144/MWh vs \\$140/MWh)", xy=(15, _lcos15), xytext=(8.5, 215),
+                fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+    ax_d2.set_xlabel("Project Year (analysis horizon)"); ax_d2.set_ylabel("LCOS ($/MWh)")
+    ax_d2.set_title("Levelized Cost of Storage vs Analysis Horizon")
+    ax_d2.legend(fontsize=8, loc="upper right"); ax_d2.grid(True, alpha=0.3)
     ax_d2.set_xlim(0.5, 15.5)
     ax_d2.set_ylim(0, 300)
 
