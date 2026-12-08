@@ -4022,6 +4022,438 @@ ax_pv.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch10_pv_iv_curves.png")
 
+# ============================================================
+# Chapter 10: figures added after the Ch 10 sanity re-pass.
+# Every number below comes from the example or prose of the subsection the
+# figure sits in, so the figure and the text agree.
+# ============================================================
+
+# --- §10.1 Device selection map: blocking voltage vs switching frequency ---
+fig, ax = plt.subplots(figsize=(10, 6.2))
+# (name, f_min, f_max [Hz], V_min, V_max [V], color, label position)
+_c10_dev = [
+    ("Thyristor\n(up to 12 kV,\nline frequency)", 50, 1e3, 1e3, 12e3, "#8c564b", (220, 3.2e3)),
+    ("Si IGBT\n(> 600 V, ≤ 20–50 kHz)", 1e3, 50e3, 600, 6.5e3, "#ff7f0e", (7e3, 2.2e3)),
+    ("SiC MOSFET\n(650 V – 3.3 kV)", 10e3, 500e3, 650, 3.3e3, "#d62728", (80e3, 1.45e3)),
+    ("Si MOSFET\n(< 600–650 V)", 10e3, 1e6, 20, 650, "#1f77b4", (40e3, 60)),
+    ("GaN HEMT\n(100–650 V, 1–10 MHz)", 100e3, 10e6, 100, 650, "#2ca02c", (1.6e6, 230)),
+]
+for _n, _f0, _f1, _v0, _v1, _c, (_tx, _ty) in _c10_dev:
+    ax.fill([_f0, _f1, _f1, _f0], [_v0, _v0, _v1, _v1], color=_c, alpha=0.22,
+            edgecolor=_c, linewidth=1.8)
+    ax.text(_tx, _ty, _n, color=_c, fontsize=10, fontweight="bold",
+            ha="center", va="center")
+ax.plot(200e3, 48, "k*", markersize=13, zorder=5)
+ax.annotate("Ex 10.1.2: 48 V, 200 kHz", xy=(200e3, 48), xytext=(2.5e5, 16),
+            fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+ax.plot(100e3, 400, "kD", markersize=8, zorder=5)
+ax.annotate("Ex 10.1.5: 400 V PFC, 100 kHz\n(Si SJ vs SiC, both 650 V)", xy=(100e3, 400),
+            xytext=(1.2e3, 150), fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+ax.set_xscale("log"); ax.set_yscale("log")
+ax.set_xlim(20, 3e7); ax.set_ylim(10, 2e4)
+ax.set_xlabel("Switching frequency (Hz)")
+ax.set_ylabel("Device blocking voltage (V)")
+ax.set_title("Power Switch Selection: Voltage vs Switching Frequency (approximate regions, §10.1)")
+ax.grid(True, which="both", alpha=0.3)
+fig.tight_layout()
+save(fig, "ch10_device_map.png")
+
+# --- §10.1.2 MOSFET switching waveforms and V-I overlap loss (Example 10.1.2) ---
+_c10_V, _c10_I, _c10_R = 48.0, 10.0, 0.0585   # bus V, drain A, R_DS(on) at 100 °C
+_c10_ton, _c10_toff = 20.0, 30.0               # ns
+fig, axs = plt.subplots(2, 2, figsize=(12, 6.8), sharex="col",
+                        gridspec_kw={"height_ratios": [1.15, 1]})
+_t = np.linspace(-10, 40, 2001)
+# Turn-on (clamped inductive load): current rises first, then voltage falls.
+_tri = _c10_ton / 2
+_i_on = np.clip(_t / _tri, 0, 1) * _c10_I
+_v_on = np.where(_t < _tri, _c10_V,
+                 np.clip(_c10_V - (_t - _tri) / (_c10_ton - _tri) * _c10_V, 0, None))
+_v_on = np.maximum(_v_on, _c10_I * _c10_R * (_t >= _c10_ton))
+_t2 = np.linspace(-10, 50, 2001)
+_trv = _c10_toff / 2
+_v_off = np.where(_t2 < 0, _c10_I * _c10_R, np.clip(_t2 / _trv, 0, 1) * _c10_V)
+_i_off = np.where(_t2 < _trv, _c10_I,
+                  np.clip(_c10_I - (_t2 - _trv) / (_c10_toff - _trv) * _c10_I, 0, None))
+for _col, (_tt, _vv, _ii, _ttl, _tsw) in enumerate([
+        (_t, _v_on, _i_on, f"Turn-on (t_on = {_c10_ton:.0f} ns)", _c10_ton),
+        (_t2, _v_off, _i_off, f"Turn-off (t_off = {_c10_toff:.0f} ns)", _c10_toff)]):
+    _a = axs[0, _col]
+    _a.plot(_tt, _vv, "b-", linewidth=2, label="v_DS")
+    _a.set_ylabel("v_DS (V)", color="b"); _a.set_ylim(-3, 58)
+    _a2 = _a.twinx()
+    _a2.plot(_tt, _ii, "r-", linewidth=2, label="i_D")
+    _a2.set_ylabel("i_D (A)", color="r"); _a2.set_ylim(-0.6, 12)
+    _a.set_title(_ttl); _a.grid(True, alpha=0.3)
+    _a.legend(loc="center left", fontsize=9); _a2.legend(loc="center right", fontsize=9)
+    _p = _vv * _ii
+    _msk = (_tt >= 0) & (_tt <= _tsw)
+    _E = np.trapezoid(_p[_msk], _tt[_msk]) * 1e-9 * 1e6   # µJ, transition only
+    _b = axs[1, _col]
+    _b.plot(_tt, _p, "k-", linewidth=1.8)
+    _b.fill_between(_tt, 0, _p, where=(_tt >= 0) & (_tt <= _tsw), color="orange", alpha=0.45,
+                    label=f"Overlap energy = ½·V·I·t = {_E:.1f} µJ")
+    _b.set_ylabel("p = v_DS·i_D (W)"); _b.set_xlabel("Time (ns)")
+    _b.set_ylim(0, 560); _b.grid(True, alpha=0.3); _b.legend(loc="upper right", fontsize=9)
+fig.suptitle("MOSFET Hard-Switching Waveforms (Example 10.1.2: 48 V, 10 A, 200 kHz)\n"
+             "P_sw = (4.8 + 7.2) µJ × 200 kHz = 2.40 W;  P_cond = 10² × 58.5 mΩ = 5.85 W;  "
+             "P_total = 8.25 W", fontsize=11)
+fig.tight_layout()
+save(fig, "ch10_mosfet_switching.png")
+
+# --- §10.2.2 Six-pulse bridge output and line-to-line envelopes (Example 10.2.2) ---
+_c10_Vll, _c10_f = 480.0, 60.0
+_c10_Vpk = _c10_Vll * np.sqrt(2)                       # 678.8 V
+_c10_Vdc = 3 / np.pi * _c10_Vpk                         # 648.2 V
+_c10_Vmin = _c10_Vpk * np.cos(np.pi / 6)                # 587.9 V
+_t = np.linspace(0, 1 / _c10_f, 4000)
+_w = 2 * np.pi * _c10_f
+_ll = {"v_ab": 0, "v_ac": -60, "v_bc": -120, "v_ba": -180, "v_ca": -240, "v_cb": -300}
+_cols = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b"]
+fig, ax = plt.subplots(figsize=(11, 5.6))
+_env = []
+for (_n, _ph), _c in zip(_ll.items(), _cols):
+    _v = _c10_Vpk * np.sin(_w * _t + np.radians(30 + _ph))
+    _env.append(_v)
+    ax.plot(_t * 1e3, _v, color=_c, linewidth=1, alpha=0.55, label=_n)
+_vo = np.max(_env, axis=0)
+ax.plot(_t * 1e3, _vo, "k-", linewidth=2.6, label="v_dc (bridge output)")
+ax.axhline(_c10_Vdc, color="red", linestyle="--", linewidth=1.5,
+           label=f"V_dc = (3/π)·V_pk(LL) = {_c10_Vdc:.1f} V")
+ax.axhline(_c10_Vmin, color="gray", linestyle=":", linewidth=1.2)
+ax.axhline(_c10_Vpk, color="gray", linestyle=":", linewidth=1.2)
+_tval = 1e3 / (12 * _c10_f)   # first valley, 1.39 ms
+ax.annotate("", xy=(_tval, _c10_Vpk), xytext=(_tval, _c10_Vmin),
+            arrowprops=dict(arrowstyle="<->", color="black", linewidth=1.4, shrinkA=0, shrinkB=0))
+ax.annotate(f"Ripple {_c10_Vpk - _c10_Vmin:.1f} V p-p = V_pk(1 − cos 30°), 14.0% of V_dc",
+            xy=(_tval, _c10_Vpk + 5), xytext=(2.3, 770), fontsize=9.5,
+            arrowprops=dict(arrowstyle="->", color="black"))
+ax.text(9.0, 770, f"V_pk(LL) = {_c10_Vpk:.1f} V (dotted, top)", fontsize=9)
+ax.text(13.0, 770, f"V_pk cos 30° = {_c10_Vmin:.1f} V (dotted)", fontsize=9)
+ax.set_xlim(0, 1e3 / _c10_f); ax.set_ylim(-760, 840)
+ax.set_xlabel("Time (ms)"); ax.set_ylabel("Voltage (V)")
+ax.set_title("Six-Pulse Diode Bridge, 480 V(LL) 60 Hz: Output Rides the Highest Line-to-Line Voltage "
+             "(ripple at 360 Hz; RMS ripple ≈ 4.2% = 27.2 V)", fontsize=10)
+ax.legend(loc="lower left", fontsize=8.5, ncol=4)
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+save(fig, "ch10_six_pulse.png")
+
+# --- §10.3.5 LLC resonant tank gain vs normalized frequency (Example 10.3.5) ---
+_c10_k = 250 / 50                                       # L_m / L_r = 5
+_c10_fr = 1 / (2 * np.pi * np.sqrt(50e-6 * 10e-9))      # 225 kHz
+_fn = np.logspace(np.log10(0.25), np.log10(3.0), 2000)
+fig, ax = plt.subplots(figsize=(10, 6))
+for _Q, _c in zip([0.2, 0.5, 1.0, 2.0], ["#1f77b4", "#2ca02c", "#ff7f0e", "#d62728"]):
+    _M = 1 / np.sqrt((1 + (1 - 1 / _fn**2) / _c10_k) ** 2 + (_Q * (_fn - 1 / _fn)) ** 2)
+    ax.plot(_fn, _M, color=_c, linewidth=2, label=f"Q = {_Q}")
+_fp = 1 / np.sqrt(1 + _c10_k)
+ax.axvline(1.0, color="black", linestyle="--", linewidth=1.2)
+ax.axvline(_fp, color="gray", linestyle=":", linewidth=1.2,
+           label=f"f_p = f_r/√(1 + L_m/L_r) = {_c10_fr / np.sqrt(1 + _c10_k) / 1e3:.1f} kHz")
+ax.axhline(1.0, color="black", linewidth=0.8, alpha=0.6)
+ax.axhline(0.96, color="purple", linestyle="-.", linewidth=1.3,
+           label="M = 12/12.5 = 0.96 (12 V target)")
+ax.plot(1.0, 1.0, "ko", markersize=8, zorder=5)
+ax.annotate(f"f_r = {_c10_fr / 1e3:.0f} kHz: M = 1 at every load\n(400/2 × 1/16 = 12.5 V)",
+            xy=(1.0, 1.0), xytext=(1.25, 1.75), fontsize=9,
+            arrowprops=dict(arrowstyle="->", color="black"))
+ax.text(0.52, 0.12, "Below resonance:\nZCS of secondary rectifiers", fontsize=9, ha="center")
+ax.text(1.9, 0.12, "Above resonance:\nprimary ZVS, more circulating current", fontsize=9, ha="center")
+ax.set_xscale("log")
+ax.set_xticks([0.3, 0.5, 0.7, 1, 1.5, 2, 3])
+ax.set_xticklabels(["0.3", "0.5", "0.7", "1", "1.5", "2", "3"])
+ax.xaxis.set_minor_formatter(plt.NullFormatter())
+ax.set_xlim(0.25, 3.0); ax.set_ylim(0, 2.6)
+ax.set_xlabel("Normalized switching frequency f_sw / f_r")
+ax.set_ylabel("Tank voltage gain M")
+_sec = ax.secondary_xaxis("top", functions=(lambda x: x * _c10_fr / 1e3, lambda x: x * 1e3 / _c10_fr))
+_sec.set_xticks([75, 100, 150, 225, 300, 450, 600])
+_sec.set_xticklabels(["75", "100", "150", "225", "300", "450", "600"])
+_sec.xaxis.set_minor_formatter(plt.NullFormatter())
+_sec.set_xlabel("Switching frequency (kHz) for L_r = 50 µH, C_r = 10 nF")
+ax.set_title("LLC Gain Curves (first-harmonic approximation, L_m/L_r = 5)")
+ax.legend(loc="upper right", fontsize=9)
+ax.grid(True, which="both", alpha=0.3)
+fig.tight_layout()
+save(fig, "ch10_llc_gain.png")
+
+# --- §10.4.2 Space-vector hexagon: SVPWM vs SPWM limit circles (Example 10.4.2) ---
+_c10_Vdc = 650.0
+_c10_R6 = 2 / 3 * _c10_Vdc                 # active vector length 433.3 V
+_c10_rsv = _c10_Vdc / np.sqrt(3)           # 375.3 V (inscribed circle)
+_c10_rsp = _c10_Vdc / 2                    # 325.0 V (SPWM, m_a = 1)
+fig, ax = plt.subplots(figsize=(8.4, 8))
+_ang = np.radians(np.arange(0, 361, 60))
+ax.plot(_c10_R6 * np.cos(_ang), _c10_R6 * np.sin(_ang), "k-", linewidth=2)
+_names = ["V₁ (100)", "V₂ (110)", "V₃ (010)", "V₄ (011)", "V₅ (001)", "V₆ (101)"]
+for _k, _n in enumerate(_names):
+    _x, _y = _c10_R6 * np.cos(np.radians(60 * _k)), _c10_R6 * np.sin(np.radians(60 * _k))
+    ax.annotate("", xy=(_x, _y), xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>", color="#555555", linewidth=1.2))
+    ax.text(_x * 1.13, _y * 1.13, _n, ha="center", va="center", fontsize=10, fontweight="bold")
+for _k in range(6):
+    _a0 = np.radians(60 * _k + 30)
+    ax.text(0.62 * _c10_R6 * np.cos(_a0), 0.62 * _c10_R6 * np.sin(_a0), ["I", "II", "III", "IV", "V", "VI"][_k],
+            ha="center", va="center", fontsize=10, color="#777777")
+_th = np.linspace(0, 2 * np.pi, 400)
+ax.plot(_c10_rsv * np.cos(_th), _c10_rsv * np.sin(_th), color="#2ca02c", linewidth=2.2,
+        label=f"SVPWM limit: V_dc/√3 = {_c10_rsv:.1f} V peak (phase)")
+ax.plot(_c10_rsp * np.cos(_th), _c10_rsp * np.sin(_th), color="#d62728", linewidth=2.2, linestyle="--",
+        label=f"SPWM limit (m_a = 1): V_dc/2 = {_c10_rsp:.1f} V peak")
+ax.annotate("", xy=(_c10_rsv * np.cos(np.radians(30)), _c10_rsv * np.sin(np.radians(30))), xytext=(0, 0),
+            arrowprops=dict(arrowstyle="-|>", color="#2ca02c", linewidth=2.2))
+ax.text(150, 40, "V_ref", color="#2ca02c", fontsize=11, fontweight="bold")
+ax.plot(0, 0, "ko", markersize=6)
+ax.text(12, -30, "V₀ (000), V₇ (111)", fontsize=9)
+ax.text(0, -545, f"Active vectors: (2/3)·V_dc = {_c10_R6:.1f} V;  ratio {_c10_rsv:.1f}/{_c10_rsp:.1f} = "
+        f"{_c10_rsv / _c10_rsp:.3f} (15.5% more bus utilization)\n"
+        f"Line-to-line rms (× √3/√2 = 1.225, as in the example): SVPWM {round(_c10_rsv, 1) * 1.225:.1f} V "
+        f"vs SPWM {_c10_rsp * 1.225:.1f} V", ha="center", fontsize=9.5)
+ax.set_aspect("equal"); ax.set_xlim(-560, 560); ax.set_ylim(-590, 520)
+ax.set_xlabel("α axis (V)"); ax.set_ylabel("β axis (V)")
+ax.set_title("Space-Vector Hexagon, V_dc = 650 V (Example 10.4.2)")
+ax.legend(loc="upper right", fontsize=8.5)
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+save(fig, "ch10_svpwm_hexagon.png")
+
+# --- §10.5.1 AC voltage controller output at α = 60° and 90° (Example 10.5.1) ---
+_c10_Vin, _c10_R, _c10_fl = 240.0, 10.0, 50.0
+_wt = np.linspace(0, 2 * np.pi, 4000)
+_vs = _c10_Vin * np.sqrt(2) * np.sin(_wt)
+fig, axs = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
+for _a, _al in zip(axs, [60, 90]):
+    _alr = np.radians(_al)
+    _on = (np.mod(_wt, np.pi) >= _alr)
+    _vo = np.where(_on, _vs, 0.0)
+    _Vo = _c10_Vin * np.sqrt((np.pi - _alr + np.sin(2 * _alr) / 2) / np.pi)
+    _P = _Vo**2 / _c10_R
+    _a.plot(np.degrees(_wt), _vs, color="gray", linestyle="--", linewidth=1.2, label="Source v_s (240 V rms)")
+    _a.fill_between(np.degrees(_wt), 0, _vo, color="#1f77b4", alpha=0.3)
+    _a.plot(np.degrees(_wt), _vo, color="#1f77b4", linewidth=2,
+            label=f"Load v_o: {_Vo:.1f} V rms, P = {_P:,.0f} W")
+    for _fire in (_al, 180 + _al):
+        _a.axvline(_fire, color="red", linestyle=":", linewidth=1.2)
+    _a.text(_al + 3, 300, f"α = {_al}°", color="red", fontsize=10)
+    _a.text(180 + _al + 3, -330, f"180° + α", color="red", fontsize=9)
+    _a.set_ylabel("Voltage (V)"); _a.set_ylim(-380, 380)
+    _a.set_title(f"α = {_al}°  ({_P / (_c10_Vin**2 / _c10_R) * 100:.1f}% of the 5,760 W full power)")
+    _a.legend(loc="upper right", fontsize=9); _a.grid(True, alpha=0.3)
+axs[1].set_xlabel("ωt (degrees)"); axs[1].set_xticks(range(0, 361, 30)); axs[1].set_xlim(0, 360)
+fig.suptitle("Phase-Controlled AC Voltage Controller, 10 Ω Resistive Load, 240 V 50 Hz (Example 10.5.1)",
+             fontsize=11)
+fig.tight_layout()
+save(fig, "ch10_ac_controller.png")
+
+# --- §10.6.2 Thermal-resistance ladder, junction to ambient (Example 10.6.2) ---
+_c10_P, _c10_TA = 200.0, 40.0
+_c10_Rs = [("R_θJC", 0.15), ("R_θCS", 0.05), ("R_θSA", 0.25)]
+_c10_T = [_c10_TA + _c10_P * sum(r for _, r in _c10_Rs[k:]) for k in range(3)] + [_c10_TA]
+fig, ax = plt.subplots(figsize=(12, 4.6))
+_c1_blank(ax)
+_xs = [1.6, 4.4, 7.2, 10.0]
+_y = 2.0
+_nodes = ["T_J (junction)", "T_C (case)", "T_S (heat sink)", "T_A (ambient)"]
+for _k, (_n, _r) in enumerate(_c10_Rs):
+    _c1_resistor(ax, _xs[_k], _xs[_k + 1], _y, n=6, h=0.16)
+    ax.text((_xs[_k] + _xs[_k + 1]) / 2, _y + 0.42, f"{_n} = {_r:.2f} °C/W",
+            ha="center", fontsize=10, fontweight="bold")
+    ax.text((_xs[_k] + _xs[_k + 1]) / 2, _y - 0.5, f"ΔT = 200 × {_r:.2f} = {_c10_P * _r:.0f} °C",
+            ha="center", fontsize=9.5, color="#B03030")
+for _x, _n, _T in zip(_xs, _nodes, _c10_T):
+    _c1_dot(ax, _x, _y)
+    ax.text(_x, _y + 1.05, _n, ha="center", fontsize=10)
+    ax.text(_x, _y + 0.75, f"{_T:.0f} °C", ha="center", fontsize=11, fontweight="bold", color="#2266CC")
+# heat-flow source at the junction (current-source analog) and ambient reference
+_c1_wire(ax, [(_xs[0], _y), (_xs[0], 0.95)])
+ax.add_patch(_c1p.Circle((_xs[0], 0.62), 0.33, facecolor="white", edgecolor="black", linewidth=1.6, zorder=3))
+_c1_arrow(ax, (_xs[0], 0.40), (_xs[0], 0.86), ms=10)
+ax.text(_xs[0] - 0.45, 0.62, "P_loss =\n200 W", ha="right", va="center", fontsize=10)
+_c1_wire(ax, [(_xs[0], 0.29), (_xs[0], 0.05)])
+_c1_wire(ax, [(_xs[3], _y), (_xs[3], 0.05)])
+_c1_wire(ax, [(_xs[0], 0.05), (_xs[3], 0.05)], ls="--")
+ax.text(_xs[3] + 0.15, 0.95, "ambient\nreference\n40 °C", fontsize=9, va="center")
+ax.text(5.8, -0.55, "T_J = T_A + P·(R_θJC + R_θCS + R_θSA) = 40 + 200 × 0.45 = 130 °C  "
+        "< T_J(max) = 150 °C  (20 °C margin)", ha="center", fontsize=10.5)
+ax.set_xlim(0, 11.6); ax.set_ylim(-0.9, 3.4)
+ax.set_title("Thermal-Resistance Ladder (electrical analog: heat flow ↔ current, temperature ↔ voltage), "
+             "Example 10.6.2", fontsize=11)
+fig.tight_layout()
+save(fig, "ch10_thermal_ladder.png")
+
+# --- §10.9.1 BESS architecture block diagram (Example 10.9.1) ---
+fig, ax = plt.subplots(figsize=(14, 6.4))
+_c1_blank(ax)
+_yb = 3.0
+_blocks = [
+    (1.0, "LFP cell\n3.2 V, 280 Ah\n0.896 kWh"),
+    (3.25, "Module\n16 cells in series\n51.2 V"),
+    (5.5, "Rack\n10 modules in series\n512 V, 143.36 kWh\n(rack BMS)"),
+    (7.75, "DC bus\n≈140 racks\nin parallel\n(≈20 MWh)"),
+    (10.0, "PCS\n5 MW bidirectional\nDC-AC inverter"),
+    (12.25, "Step-up\ntransformer"),
+]
+for _x, _t in _blocks:
+    _c1_box(ax, _x, _yb, 1.68, 1.35, _t, fs=9)
+for (_x0, _), (_x1, _) in zip(_blocks[:-1], _blocks[1:]):
+    _c1_arrow(ax, (_x0 + 0.86, _yb), (_x1 - 0.86, _yb))
+_c1_box(ax, 13.7, _yb, 0.9, 0.9, "Grid", fc="#E8F5E8", ec="#2E8B2E", fs=10, weight="bold")
+_c1_arrow(ax, (13.11, _yb), (13.24, _yb))
+for _x, _t in [(2.125, "×16\nseries"), (4.375, "×10\nseries"), (6.625, "≈140\nparallel")]:
+    ax.text(_x, _yb + 0.72, _t.replace("\n", " "), ha="center", va="bottom", fontsize=8.5, color="#B03030", fontweight="bold")
+ax.add_patch(_c1p.FancyBboxPatch((4.5, 1.85), 8.6, 2.35, boxstyle="round,pad=0.05", facecolor="none",
+                                 edgecolor="#888888", linestyle="--", linewidth=1.3))
+ax.text(8.8, 4.35, "One of 10 identical 5 MW / 20 MWh blocks (1,396 racks total)", ha="center",
+        fontsize=9.5, color="#555555")
+# supervisory systems
+_c1_box(ax, 7.75, 5.55, 4.6, 0.8, "EMS / site controller  (dispatch; SCADA or IEEE 2030.5 to grid operator)",
+        fc="#FFF4DD", ec="#CC8800", fs=9)
+for _x in (5.5, 10.0):
+    _c1_arrow(ax, (_x, 5.15), (_x, _yb + 0.72), color="#CC8800", lw=1.3, style="<|-|>")
+_c1_box(ax, 3.6, 0.75, 2.6, 0.75, "HVAC (thermal control)", fc="#F3F3F3", ec="#777777", fs=9)
+_c1_box(ax, 7.0, 0.75, 3.4, 0.75, "Fire detection and suppression\n(clean agent or aerosol)",
+        fc="#F3F3F3", ec="#777777", fs=9)
+ax.text(10.9, 0.75, "Container auxiliaries", fontsize=9, color="#555555", va="center")
+ax.text(7.0, -0.35, "Totals for 50 MW / 200 MWh (4 h): 1,396 racks × 160 cells = 223,360 cells;  "
+        "10 PCS × 5 MW = 50 MW", ha="center", fontsize=10.5, fontweight="bold")
+ax.set_xlim(-0.2, 14.4); ax.set_ylim(-0.7, 6.2)
+ax.set_title("Utility-Scale BESS Architecture: Cell → Module → Rack → PCS → Grid (Example 10.9.1)")
+fig.tight_layout()
+save(fig, "ch10_bess_architecture.png")
+
+
+# --- PV module model used by §10.12.2 and §10.12.5 ---------------------------
+def _c10_pv_fit(Isc, Voc, Vmp, Imp):
+    """Single-diode module with series R, fitted so V_oc, I_sc and the MPP match.
+
+    V(I) = a·ln((Isc − I)/I0 + 1) − I·Rs with I0 = Isc/(e^(Voc/a) − 1). The MPP
+    conditions V(Imp) = Vmp and d(VI)/dI = 0 reduce to one equation in a."""
+    def _g(a):
+        I0 = Isc / np.expm1(Voc / a)
+        return a * np.log((Isc - Imp) / I0 + 1) + Imp * a / (Isc - Imp + I0) - 2 * Vmp
+    lo, hi = 0.2, 10.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if np.sign(_g(mid)) == np.sign(_g(lo)):
+            lo = mid
+        else:
+            hi = mid
+    a = 0.5 * (lo + hi)
+    I0 = Isc / np.expm1(Voc / a)
+    Rs = Vmp / Imp - a / (Isc - Imp + I0)
+    return a, I0, Rs
+
+
+def _c10_pv_v(I, Iph, a, I0, Rs):
+    """Module voltage at current I (NaN beyond the module's photocurrent)."""
+    I = np.asarray(I, dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(I < Iph, a * np.log((Iph - I) / I0 + 1) - I * Rs, np.nan)
+
+
+# --- §10.12.2 P&O trajectory on the P-V curve (Example 10.12.2) ---
+_pa, _pI0, _pRs = _c10_pv_fit(9.0, 45.0, 36.0, 8.5)
+_Ig = np.linspace(0, 9.0 - 1e-9, 6000)
+_Vg = _c10_pv_v(_Ig, 9.0, _pa, _pI0, _pRs)
+_Pg = _Vg * _Ig
+
+
+def _c10_P_at(V):
+    return float(np.interp(V, _Vg[::-1], _Pg[::-1]))
+
+
+_v, _dv = 34.0, 0.5
+_traj = [(_v, _c10_P_at(_v))]
+_dir = +1
+for _ in range(10):
+    _vn = _v + _dir * _dv
+    _pn = _c10_P_at(_vn)
+    if _pn < _traj[-1][1]:
+        _dir = -_dir
+    _v = _vn
+    _traj.append((_v, _pn))
+fig, (ax, axz) = plt.subplots(1, 2, figsize=(13, 5.6), gridspec_kw={"width_ratios": [1.15, 1]})
+for _a in (ax, axz):
+    _a.plot(_Vg, _Pg, "b-", linewidth=2, label="Module P-V curve")
+    _a.plot(36.0, 306.0, "g*", markersize=15, zorder=6, label="MPP: 36 V × 8.5 A = 306 W")
+    _a.grid(True, alpha=0.3); _a.set_xlabel("Module voltage V (V)"); _a.set_ylabel("Power P (W)")
+ax.set_xlim(0, 47); ax.set_ylim(0, 340)
+ax.add_patch(_c1p.Rectangle((32.8, 280), 5.4, 32, fill=False, edgecolor="gray", linestyle="--"))
+ax.text(1, 320, "V_oc = 45 V, I_sc = 9.0 A", fontsize=10)
+ax.set_title("P&O on the Module P-V Curve (Example 10.12.2)")
+ax.legend(loc="lower left", fontsize=9)
+_tv = np.array([p[0] for p in _traj]); _tp = np.array([p[1] for p in _traj])
+axz.plot(_tv, _tp, "o", color="#d62728", markersize=7, zorder=5, label="P&O operating points (ΔV = 0.5 V)")
+for _k in range(len(_traj) - 1):
+    _y_off = 0.6 * (_k % 2) - 0.3 if _k >= 4 else 0.0
+    axz.annotate("", xy=(_tv[_k + 1], _tp[_k + 1] + _y_off), xytext=(_tv[_k], _tp[_k] + _y_off),
+                 arrowprops=dict(arrowstyle="->", color="#d62728", linewidth=1.2,
+                                 connectionstyle="arc3,rad=0.25"))
+_p0, _p1 = _c10_P_at(34.0), _c10_P_at(34.5)
+axz.annotate(f"Start: P(34.0 V) = {_p0:.1f} W\nStep to 34.5 V: P = {_p1:.1f} W\n"
+             f"ΔP = {_p1 - _p0:+.1f} W > 0 with ΔV > 0:\nkeep increasing V", xy=(34.25, _c10_P_at(34.25)),
+             xytext=(32.95, 311.6), va="top", fontsize=9, arrowprops=dict(arrowstyle="->", color="black"))
+axz.annotate("Past the MPP ΔP < 0:\nreverse; steady state\noscillates ±ΔV about 36 V",
+             xy=(36.5, _c10_P_at(36.5)), xytext=(36.7, 287), fontsize=9,
+             arrowprops=dict(arrowstyle="->", color="black"))
+axz.set_xlim(32.8, 38.2); axz.set_ylim(280, 312)
+axz.set_title("Zoom: hill-climb to the MPP, then ±ΔV oscillation")
+axz.legend(loc="lower center", fontsize=9)
+fig.tight_layout()
+save(fig, "ch10_po_trajectory.png")
+
+# --- §10.12.5 String I-V with one shaded module, with and without bypass diodes ---
+_sa, _sI0, _sRs = _c10_pv_fit(9.5, 45.0, 37.0, 9.0)
+_c10_Ns, _c10_Ish = 20, 1.0          # modules per string; shaded-module photocurrent (A)
+_I = np.unique(np.concatenate([np.linspace(0, 9.4, 6000),
+                              9.5 - np.logspace(-13, np.log10(0.1), 3000),
+                              1.0 - np.logspace(-13, -1, 2000)]))
+_Vh = _c10_pv_v(_I, 9.5, _sa, _sI0, _sRs)                       # healthy module
+_Vsh = _c10_pv_v(_I, _c10_Ish, _sa, _sI0, _sRs)                 # shaded module
+_V_all = _c10_Ns * _Vh
+# With ideal bypass diodes the shaded module drops to ≈ 0 V once I exceeds its photocurrent.
+_V_byp = (_c10_Ns - 1) * _Vh + np.where(np.isnan(_Vsh), 0.0, np.maximum(_Vsh, 0.0))
+# Without bypass the shaded module goes into steep reverse bias above its photocurrent.
+_Rrev = 2000.0
+_V_nob = (_c10_Ns - 1) * _Vh + np.where(np.isnan(_Vsh), -(_I - _c10_Ish) * _Rrev, _Vsh)
+fig, (ax_i, ax_p) = plt.subplots(1, 2, figsize=(13, 5.6))
+for _V, _lab, _c, _ls in [(_V_all, "Unshaded string (20 modules)", "#1f77b4", "-"),
+                          (_V_byp, "1 module shaded, with bypass diodes", "#2ca02c", "-"),
+                          (_V_nob, "1 module shaded, no bypass diodes", "#d62728", "--")]:
+    _m = (~np.isnan(_V)) & (_V >= 0)
+    ax_i.plot(_V[_m], _I[_m], color=_c, linestyle=_ls, linewidth=2, label=_lab)
+    _Pw = _V[_m] * _I[_m]
+    ax_p.plot(_V[_m], _Pw / 1e3, color=_c, linestyle=_ls, linewidth=2, label=_lab)
+    _k = np.argmax(_Pw)
+    if _lab.endswith("no bypass diodes"):
+        ax_p.plot(_V[_m][_k], _Pw[_k] / 1e3, "o", color=_c, markersize=8)
+        ax_p.annotate(f"No bypass: P_max = {_Pw[_k]:,.0f} W\n({_V[_m][_k]:.1f} V × {_I[_m][_k]:.4f} A);\n"
+                      f"loss = 6,660 − {_Pw[_k]:,.0f} = {6660 - _Pw[_k]:,.0f} W ({(6660 - _Pw[_k]) / 6660 * 100:.1f}%)",
+                      xy=(_V[_m][_k], _Pw[_k] / 1e3), xytext=(300, 1.9), fontsize=9, color=_c,
+                      arrowprops=dict(arrowstyle="->", color=_c))
+        continue
+    ax_p.plot(_V[_m][_k], _Pw[_k] / 1e3, "o", color=_c, markersize=8)
+    _txy = (770, 7.3) if _lab.startswith("Unshaded") else (380, 5.6)
+    ax_p.annotate(f"P_mp = {_Pw[_k]:,.0f} W\n({_V[_m][_k]:.0f} V × {_I[_m][_k]:.1f} A)",
+                  xy=(_V[_m][_k], _Pw[_k] / 1e3), xytext=_txy,
+                  fontsize=9, color=_c, arrowprops=dict(arrowstyle="->", color=_c))
+ax_i.axhline(_c10_Ish, color="gray", linestyle=":", linewidth=1.2)
+ax_i.text(250, _c10_Ish + 1.0, "shaded module limits current to ≈ 1.0 A", fontsize=9, color="gray")
+ax_i.set_xlim(0, 950); ax_i.set_ylim(0, 10.5)
+ax_i.set_xlabel("String voltage (V)"); ax_i.set_ylabel("String current (A)")
+ax_i.set_title("String I-V: bypass diodes give a stepped curve")
+ax_i.legend(loc="center left", fontsize=9); ax_i.grid(True, alpha=0.3)
+ax_p.set_xlim(0, 950); ax_p.set_ylim(0, 8.2)
+ax_p.set_xlabel("String voltage (V)"); ax_p.set_ylabel("String power (kW)")
+ax_p.set_title("String P-V (dots = maximum power point)")
+ax_p.legend(loc="upper left", fontsize=9); ax_p.grid(True, alpha=0.3)
+fig.suptitle("20-Module String, One Module Fully Shaded (Example 10.12.5: V_oc = 45 V, I_sc = 9.5 A, "
+             "V_mp = 37 V, I_mp = 9.0 A per module)", fontsize=11)
+fig.tight_layout()
+save(fig, "ch10_string_shading.png")
+
+
 
 # ============================================================
 # Chapter 12: Electric Motors
