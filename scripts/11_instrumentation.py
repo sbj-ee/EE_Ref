@@ -117,7 +117,7 @@ def _(mo):
         ## 11.1.5 Wheatstone Bridge Response
 
         Output voltage of a Wheatstone bridge as the sensing resistor changes
-        by ΔR/R from -10% to +10%, with all arms nominally R = 350 Ω (typical
+        by ΔR/R from −10% to +10%, with all arms nominally R = 350 Ω (typical
         strain gauge value) and excitation voltage V_ex = 10 V. The exact
         nonlinear response is compared against the commonly used linear
         approximation V_out ≈ V_ex × (ΔR/R) / 4. The shaded region highlights
@@ -164,7 +164,7 @@ def _(np, plt):
     for pct in [-10, -5, 5, 10]:
         _idx = np.argmin(np.abs(dr_ratio * 100 - pct))
         err_mv = v_error[_idx]
-        ax2a.annotate(f"{err_mv:+.2f} mV",
+        ax2a.annotate(f"{err_mv:+.2f} mV".replace("-", "\u2212"),
                        xy=(pct, v_exact[_idx] * 1000),
                        xytext=(pct + (2 if pct > 0 else -2), v_exact[_idx] * 1000 + 8),
                        fontsize=8, color="darkorange",
@@ -172,7 +172,7 @@ def _(np, plt):
 
     ax2a.set_ylabel("Output Voltage (mV)", fontsize=11)
     ax2a.set_title(f"Wheatstone Bridge: Exact vs Linear Response (R = {R_nom:.0f} Ω, "
-                    f"V_ex = {V_ex:.0f} V)", fontsize=12, fontweight="bold")
+                    f"$V_\\mathrm{{ex}}$ = {V_ex:.0f} V)", fontsize=12, fontweight="bold")
     ax2a.legend(fontsize=10, loc="upper left")
     ax2a.grid(True, alpha=0.3)
     ax2a.axhline(0, color="black", linewidth=0.5)
@@ -202,8 +202,10 @@ def _(mo):
 
         Voltage-temperature curves for five common thermocouple types (J, K, T,
         E, S) from 0°C to their respective maximum useful temperatures, using
-        standard ITS-90 polynomial coefficients. Type E has the highest
-        sensitivity (~68 μV/°C), making it ideal for cryogenic and moderate-
+        the NIST ITS-90 reference functions (Type S is evaluated piecewise over
+        its three NIST ranges, and Type K includes its exponential correction
+        term). Type E has the highest sensitivity (~61 μV/°C at 25°C), making it
+        ideal for cryogenic and moderate-
         temperature work; Type S (platinum-rhodium) extends to 1768°C for
         high-temperature furnace measurements but has much lower sensitivity
         (~6 μV/°C).
@@ -214,101 +216,116 @@ def _(mo):
 
 @app.cell
 def _(np, plt):
-    # Standard thermocouple polynomial coefficients (NIST ITS-90)
-    # Simplified polynomials for the positive temperature range (0°C reference)
-    # Coefficients give voltage in millivolts for temperature in degrees C
-
+    # NIST ITS-90 thermocouple reference functions (NIST SRD 60), 0°C reference
+    # junction: E (mV) = sum(c_i * t**i) for t in °C, evaluated over each NIST
+    # temperature range, plus the exponential term NIST specifies for Type K.
     tc_data = {
         "J": {
             "max_temp": 760,
             "color": "#1f77b4",
-            # Type J: 0 to 760°C (iron-constantan)
-            "coeffs": [0.0, 5.0381187815e-02, 3.0475836930e-05,
-                        -8.5681065720e-08, 1.3228195295e-10,
-                        -1.7052958337e-13, 2.0948090697e-16,
-                        -1.2538395336e-19, 1.5631725697e-23],
+            # Type J (iron-constantan): one range, -210 to 760°C
+            "ranges": [(760.0, [0.0, 5.0381187815e-02, 3.0475836930e-05,
+                                -8.5681065720e-08, 1.3228195295e-10,
+                                -1.7052958337e-13, 2.0948090697e-16,
+                                -1.2538395336e-19, 1.5631725697e-23])],
         },
         "K": {
             "max_temp": 1372,
             "color": "#ff7f0e",
-            # Type K: 0 to 1372°C (chromel-alumel)
-            "coeffs": [-1.7600413686e-02, 3.8921204975e-02, 1.8558770032e-05,
-                        -9.9457592874e-08, 3.1840945719e-10,
-                        -5.6072844889e-13, 5.6075059059e-16,
-                        -3.2020720003e-19, 9.7151147152e-23,
-                        -1.2104721275e-26],
+            # Type K (chromel-alumel): 0 to 1372°C polynomial plus the NIST
+            # exponential term a0*exp(a1*(t - a2)**2) (up to 0.119 mV near 127°C)
+            "ranges": [(1372.0, [-1.7600413686e-02, 3.8921204975e-02,
+                                 1.8558770032e-05, -9.9457592874e-08,
+                                 3.1840945719e-10, -5.6072844889e-13,
+                                 5.6075059059e-16, -3.2020720003e-19,
+                                 9.7151147152e-23, -1.2104721275e-26])],
+            "exp_term": (1.185976e-01, -1.183432e-04, 126.9686),
         },
         "T": {
             "max_temp": 400,
             "color": "#2ca02c",
-            # Type T: 0 to 400°C (copper-constantan)
-            "coeffs": [0.0, 3.8748106364e-02, 3.3292227880e-05,
-                        2.0618243404e-07, -2.1882256846e-09,
-                        1.0996880928e-11, -3.0815758772e-14,
-                        4.5479135290e-17, -2.7512901673e-20],
+            # Type T (copper-constantan): 0 to 400°C
+            "ranges": [(400.0, [0.0, 3.8748106364e-02, 3.3292227880e-05,
+                                2.0618243404e-07, -2.1882256846e-09,
+                                1.0996880928e-11, -3.0815758772e-14,
+                                4.5479135290e-17, -2.7512901673e-20])],
         },
         "E": {
             "max_temp": 1000,
             "color": "#d62728",
-            # Type E: 0 to 1000°C (chromel-constantan)
-            "coeffs": [0.0, 5.8665508708e-02, 4.5410977124e-05,
-                        -7.7998048686e-08, 2.5800160612e-10,
-                        -5.9452583057e-13, 9.3214058667e-16,
-                        -8.1819730750e-19, 3.8003286862e-22,
-                        -7.2893246250e-26],
+            # Type E (chromel-constantan): 0 to 1000°C
+            "ranges": [(1000.0, [0.0, 5.86655087100e-02, 4.50322755820e-05,
+                                 2.89084072120e-08, -3.30568966520e-10,
+                                 6.50244032700e-13, -1.91974955040e-16,
+                                 -1.25366004970e-18, 2.14892175690e-21,
+                                 -1.43880417820e-24, 3.59608994810e-28])],
         },
         "S": {
             "max_temp": 1768,
             "color": "#9467bd",
-            # Type S: 0 to 1768°C (platinum-rhodium/platinum)
-            # Using simplified coefficients for 0-1064°C range
-            "coeffs": [0.0, 5.4030544256e-03, 1.2593428974e-05,
-                        -2.3247937549e-08, 3.2203091293e-11,
-                        -3.3145945973e-14, 2.5575883544e-17,
-                        -1.2507891902e-20, 2.7144077078e-24],
+            # Type S (platinum-rhodium/platinum): three NIST ranges,
+            # -50 to 1064.18°C, 1064.18 to 1664.5°C, and 1664.5 to 1768.1°C
+            "ranges": [
+                (1064.18, [0.0, 5.40313308631e-03, 1.25934289740e-05,
+                           -2.32477968689e-08, 3.22028823036e-11,
+                           -3.31465196389e-14, 2.55744251786e-17,
+                           -1.25068871393e-20, 2.71443176145e-24]),
+                (1664.5, [1.32900444085e+00, 3.34509311344e-03,
+                          6.54805192818e-06, -1.64856259209e-09,
+                          1.29989605174e-14]),
+                (1768.1, [1.46628232636e+02, -2.58430516752e-01,
+                          1.63693574641e-04, -3.30439046987e-08,
+                          -9.43223690612e-15]),
+            ],
         },
     }
+
+
+    def _tc_emf(data, t):
+        """EMF in mV at temperature t (°C) from the NIST piecewise reference function."""
+        t = np.asarray(t, dtype=float)
+        v = np.zeros_like(t)
+        t_lo = -np.inf
+        for t_hi, coeffs in data["ranges"]:
+            mask = (t > t_lo) & (t <= t_hi)
+            v[mask] = np.polynomial.polynomial.polyval(t[mask], coeffs)
+            t_lo = t_hi
+        if "exp_term" in data:
+            a0, a1, a2 = data["exp_term"]
+            v = v + a0 * np.exp(a1 * (t - a2) ** 2)
+        return v
+
 
     fig3, ax3 = plt.subplots(figsize=(12, 7))
 
     for tc_type, data in tc_data.items():
-        t_max = data["max_temp"]
-        coeffs = data["coeffs"]
-        color = data["color"]
-
-        temp = np.linspace(0, t_max, 500)
-        voltage = np.zeros_like(temp)
-        for _i, c in enumerate(coeffs):
-            voltage += c * temp ** _i
-
-        ax3.plot(temp, voltage, color=color, linewidth=2.5, label=f"Type {tc_type}")
-
+        temp = np.linspace(0, data["max_temp"], 500)
+        voltage = _tc_emf(data, temp)
+        ax3.plot(temp, voltage, color=data["color"], linewidth=2.5,
+                 label=f"Type {tc_type}")
         # Label at the end of each curve
         ax3.annotate(f"  {tc_type}", xy=(temp[-1], voltage[-1]),
-                      fontsize=12, fontweight="bold", color=color,
-                      va="center")
-
-    # Mark typical sensitivity at 500°C for each type that reaches it
-    ax3.axvline(500, color="gray", linestyle=":", alpha=0.4)
-    ax3.text(510, -2, "500°C", fontsize=9, color="gray", va="top")
+                     fontsize=12, fontweight="bold", color=data["color"],
+                     va="center")
 
     ax3.set_xlabel("Temperature (°C)", fontsize=12)
     ax3.set_ylabel("Thermocouple Voltage (mV)", fontsize=12)
     ax3.set_title("Thermocouple Voltage vs Temperature (Reference Junction at 0°C)",
-                   fontsize=13, fontweight="bold")
+                  fontsize=13, fontweight="bold")
     ax3.legend(fontsize=11, loc="upper left")
     ax3.grid(True, alpha=0.3)
     ax3.set_xlim(0, 1850)
-    ax3.set_ylim(-2, 80)
+    ax3.set_ylim(-2, 82)
 
-    # Add sensitivity annotation
-    ax3.text(1400, 72, "Sensitivity (at 25°C):", fontsize=9, fontweight="bold",
-              color="black", va="top")
-    sensitivities = [("E", "~68 μV/°C"), ("J", "~52 μV/°C"), ("K", "~41 μV/°C"),
-                      ("T", "~43 μV/°C"), ("S", "~6 μV/°C")]
+    # Seebeck coefficients at 25°C from the NIST functions, placed clear of
+    # the curve-end labels (E ends at 76.4 mV, K at 54.9 mV)
+    sensitivities = [("E", "~61 μV/°C"), ("J", "~52 μV/°C"), ("K", "~41 μV/°C"),
+                      ("T", "~41 μV/°C"), ("S", "~6 μV/°C")]
+    ax3.text(1440, 79, "Sensitivity (at 25°C):", fontsize=9, fontweight="bold",
+             color="black", va="top")
     for _i, (tc, sens) in enumerate(sensitivities):
-        ax3.text(1400, 68 - _i * 4, f"  Type {tc}: {sens}", fontsize=8,
-                  color=tc_data[tc]["color"], va="top")
+        ax3.text(1440, 75 - _i * 3.3, f"  Type {tc}: {sens}", fontsize=8.5,
+                 color=tc_data[tc]["color"], va="top")
 
     fig3.tight_layout()
     fig3
