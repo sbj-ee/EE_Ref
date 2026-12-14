@@ -4570,193 +4570,292 @@ save(fig, "ch12_insulation_life.png")
 # Chapter 13: Op-Amps
 # ============================================================
 print("Chapter 13: Op-Amps")
+# Every number below comes from scripts/ch13_params.py, the same module the
+# Chapter 13 notebook and tests/check_ch13_figure_params.py use, so a figure
+# cannot drift from its worked example without the parity test failing.
+import sys as _c13sys
+_c13sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ch13_params as P13
+
+
+def _um(s):
+    """Typeset minus signs: replace ASCII '-' in a formatted number string."""
+    return s.replace("-", "\u2212")
+
+
+def _num(x, fmt):
+    return _um(format(x, fmt))
+
+
+# --- 13.1.2 Open-loop vs closed-loop gain (GBW) ---
+_p = P13.GBW_BODE; _d = P13.gbw_bode()
+f_g = np.logspace(0, 7.3, 2000)
+A_ol = _p["A_OL"] / (1 + 1j * f_g / _d["fp"])
+fig, ax = plt.subplots(figsize=(10, 5.5))
+ax.semilogx(f_g, 20 * np.log10(np.abs(A_ol)), "k-", linewidth=2,
+            label=r"Open loop $A_{\mathrm{OL}}$ ($f_p$ = %g Hz)" % _d["fp"])
+for g, f3, c in zip(_p["gains"], _d["f3dB"], ("b", "r")):
+    A_cl = A_ol / (1 + A_ol / g)
+    ax.semilogx(f_g, 20 * np.log10(np.abs(A_cl)), c + "-", linewidth=2,
+                label=r"$A_{\mathrm{CL}}$ = %d (%d dB), $f_{\mathrm{3dB}}$ = %s kHz"
+                % (g, round(20 * np.log10(g)), f"{f3/1e3:,.0f}"))
+    ax.plot(f3, 20 * np.log10(g) - 3, c + "o", markersize=7, zorder=5)
+    ax.annotate(f"{f3/1e3:,.0f} kHz", xy=(f3, 20 * np.log10(g) - 3),
+                xytext=(-12, -22), textcoords="offset points", ha="right",
+                fontsize=10, color=c, arrowprops=dict(arrowstyle="->", color=c))
+ax.plot(_p["GBW"], 0, "ko", markersize=7, zorder=5)
+ax.annotate(f"GBW = {_p['GBW']/1e6:g} MHz (unity gain)", xy=(_p["GBW"], 0),
+            xytext=(-20, -26), textcoords="offset points", ha="right", fontsize=10,
+            arrowprops=dict(arrowstyle="->", color="k"))
+ax.annotate(f"{_d['A_OL_dB']:.0f} dB", xy=(2, _d["A_OL_dB"]), xytext=(0, 6),
+            textcoords="offset points", fontsize=10)
+ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Gain (dB)")
+ax.set_title("Gain–Bandwidth Trade-off (Example 13.1.2: $A_{\\mathrm{OL}}$ = 200,000, GBW = 5 MHz)")
+ax.set_ylim(-30, 120); ax.set_xlim(1, 2e7)
+ax.legend(loc="lower left", fontsize=10); ax.grid(True, alpha=0.3, which="both")
+fig.tight_layout()
+save(fig, "ch13_gbw_bode.png")
 
 # --- 13.2.3 Integrator ---
-R_int=10e3; C_int=0.1e-6; Vin_int=-2; t_int=np.linspace(0, 8e-3, 1000)
-Vout_int=np.minimum(-(Vin_int/(R_int*C_int))*t_int, 12)
-
+_p = P13.INTEGRATOR; _d = P13.integrator()
+t_int = np.linspace(0, 8e-3, 1000)
+Vout_int = np.minimum(_d["rate"] * t_int, _p["Vrail"])
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True, gridspec_kw={"height_ratios": [1, 2]})
-ax1.plot(t_int*1e3, np.full_like(t_int, Vin_int), "b-", linewidth=2)
-ax1.set_ylabel("V_in (V)"); ax1.set_title("Integrator: Input Step"); ax1.set_ylim(-3, 1); ax1.grid(True, alpha=0.3)
-ax2.plot(t_int*1e3, Vout_int, "r-", linewidth=2, label="V_out(t)")
-ax2.axhline(y=12, color="gray", linestyle="--", alpha=0.5, label="V_out = 12 V")
-ax2.plot(6, 12, "go", markersize=10, zorder=5)
-ax2.annotate("t = 6 ms, V_out = 12 V", xy=(6, 12), xytext=(6.3, 9), fontsize=10,
+ax1.plot(t_int*1e3, np.full_like(t_int, _p["Vin"]), "b-", linewidth=2)
+ax1.set_ylabel(r"$V_{\mathrm{in}}$ (V)"); ax1.set_title(f"Integrator: Input Step ({_num(_p['Vin'], '.1f')} V)")
+ax1.set_ylim(-3, 1); ax1.grid(True, alpha=0.3)
+ax2.plot(t_int*1e3, Vout_int, "r-", linewidth=2, label=r"$V_{\mathrm{out}}(t)$")
+ax2.axhline(y=_p["Vrail"], color="gray", linestyle="--", alpha=0.5, label=r"$V_{\mathrm{out}}$ = %g V rail" % _p["Vrail"])
+tr = _d["t_rail"] * 1e3
+ax2.plot(tr, _p["Vrail"], "go", markersize=10, zorder=5)
+ax2.annotate(r"$t$ = %g ms, $V_{\mathrm{out}}$ = %g V" % (tr, _p["Vrail"]), xy=(tr, _p["Vrail"]),
+             xytext=(tr + 0.3, _p["Vrail"] - 3), fontsize=10,
              arrowprops=dict(arrowstyle="->", color="green"), color="green")
-ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("V_out (V)")
-ax2.set_title("Integrator Output Ramp (R = 10 kΩ, C = 0.1 μF)"); ax2.legend(); ax2.grid(True, alpha=0.3)
+ax2.set_xlabel("Time (ms)"); ax2.set_ylabel(r"$V_{\mathrm{out}}$ (V)")
+ax2.set_title(f"Integrator Output Ramp (R = {_p['R']/1e3:g} kΩ, C = {_p['C']*1e9:g} nF, {_d['rate']/1e3:g} V/ms)")
+ax2.legend(loc="lower right"); ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch13_integrator.png")
 
 # --- 13.2.4 Differentiator ---
-R_d=100e3; C_d=0.01e-6; f_d=1000; Vpp=2
-t_d=np.linspace(0, 3e-3, 3000); per=1/f_d
-v_tri=(2*Vpp/per)*(per/2-np.abs(t_d%per-per/2))-Vpp/2
-dv=np.gradient(v_tri, t_d); v_out_d=-R_d*C_d*dv
-
+_p = P13.DIFFERENTIATOR; _d = P13.differentiator()
+per = _p["period"]; Vpp = _p["Vpp"]
+t_d = np.linspace(0, 3 * per, 6001)
+v_tri = (2*Vpp/per)*(per/2-np.abs(t_d % per-per/2))-Vpp/2
+dv = np.gradient(v_tri, t_d); v_out_d = -_p["Rf"]*_p["C"]*dv
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
-ax1.plot(t_d*1e3, v_tri, "b-", linewidth=2, label="V_in (triangular)")
-ax1.set_ylabel("V_in (V)"); ax1.set_title("Differentiator Input: 1 kHz Triangular Wave"); ax1.legend(); ax1.grid(True, alpha=0.3)
-exp_lev=R_d*C_d*2*Vpp*f_d
-ax2.plot(t_d*1e3, v_out_d, "r-", linewidth=2, label="V_out = −RC × dV_in/dt")
-ax2.axhline(y=exp_lev, color="gray", linestyle=":", alpha=0.5, label=f"±{exp_lev:.1f} V")
-ax2.axhline(y=-exp_lev, color="gray", linestyle=":", alpha=0.5)
-ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("V_out (V)")
-ax2.set_title("Differentiator Output: Square Wave"); ax2.legend(); ax2.grid(True, alpha=0.3)
+ax1.plot(t_d*1e3, v_tri, "b-", linewidth=2, label=r"$V_{\mathrm{in}}$ (triangular)")
+ax1.set_ylabel(r"$V_{\mathrm{in}}$ (V)"); ax1.set_ylim(-3, 3)
+ax1.set_title(f"Differentiator Input: {_d['f']:g} Hz Triangular Wave, {Vpp:g} V" + r"$_{\mathrm{pp}}$")
+ax1.legend(loc="upper right"); ax1.grid(True, alpha=0.3)
+lev = _d["Vout"]
+ax2.plot(t_d*1e3, v_out_d, "r-", linewidth=2, label=r"$V_{\mathrm{out}} = -R_{\mathrm{f}}C\,dV_{\mathrm{in}}/dt$")
+ax2.axhline(y=lev, color="gray", linestyle=":", alpha=0.6, label=f"±{lev:.1f} V")
+ax2.axhline(y=-lev, color="gray", linestyle=":", alpha=0.6)
+ax2.set_xlabel("Time (ms)"); ax2.set_ylabel(r"$V_{\mathrm{out}}$ (V)"); ax2.set_ylim(-6.5, 6.5)
+ax2.set_title(r"Differentiator Output: Square Wave ($R_{\mathrm{f}}C$ = %g ms)" % (_p['Rf']*_p['C']*1e3))
+ax2.legend(loc="upper right", ncol=2); ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch13_differentiator.png")
 
-# --- 13.5.2 Sallen-Key ---
-fc_sk=1000; Q_sk=0.707; f_sk=np.logspace(1, 5, 1000)
-s_n=1j*f_sk/fc_sk; H_sk=1/(1+s_n/Q_sk+s_n**2)
-H_mag_sk=20*np.log10(np.abs(H_sk)); H_ph_sk=np.degrees(np.angle(H_sk))
-
-fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7))
-ax1.semilogx(f_sk, H_mag_sk, "b-", linewidth=2)
-ax1.axhline(y=-3, color="red", linestyle="--", alpha=0.6, label="−3 dB")
-ax1.axvline(x=fc_sk, color="red", linestyle=":", alpha=0.6, label=f"f_c = {fc_sk} Hz")
-f_sl=np.array([5000, 50000]); sl=-40*np.log10(f_sl/fc_sk)-3
-ax1.plot(f_sl, sl, "g--", linewidth=1.5, alpha=0.7, label="−40 dB/decade")
-ax1.set_ylabel("Magnitude (dB)"); ax1.set_title("Sallen-Key 2nd-Order Butterworth (f_c = 1 kHz)")
-ax1.set_ylim(-80, 5); ax1.legend(); ax1.grid(True, alpha=0.3, which="both")
-ax2.semilogx(f_sk, H_ph_sk, "r-", linewidth=2)
-ax2.axhline(y=-90, color="gray", linestyle=":", alpha=0.5); ax2.axvline(x=fc_sk, color="red", linestyle=":", alpha=0.6)
-ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel("Phase (°)"); ax2.set_ylim(-180, 0)
-ax2.legend(); ax2.grid(True, alpha=0.3, which="both")
-fig.tight_layout()
-save(fig, "ch13_sallen_key.png")
-
-# --- 13.6.2 Schmitt Trigger ---
-VTH=3.0; VTL=2.0; Vsp=13.5; Vsn=-13.5
-t_sm=np.linspace(0, 4e-3, 4000); Vin_sm=2.5+1.5*np.sin(2*np.pi*500*t_sm)
-Vout_sm=np.zeros_like(Vin_sm); state=-1
-for i in range(len(Vin_sm)):
-    if state==-1 and Vin_sm[i]>VTH: state=1
-    elif state==1 and Vin_sm[i]<VTL: state=-1
-    Vout_sm[i]=Vsp if state==1 else Vsn
-
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
-ax1.plot([0, VTL, VTL], [Vsn, Vsn, Vsp], "b-", linewidth=2, label="Rising")
-ax1.plot([VTH, VTH, 5], [Vsp, Vsn, Vsn], "r-", linewidth=2, label="Falling")
-ax1.plot([VTL, VTH], [Vsp, Vsp], "b-", linewidth=2); ax1.plot([0, VTL], [Vsn, Vsn], "r-", linewidth=2)
-ax1.annotate("", xy=(VTL, Vsp-1), xytext=(VTL, Vsn+1), arrowprops=dict(arrowstyle="->", color="blue", lw=2))
-ax1.annotate("", xy=(VTH, Vsn+1), xytext=(VTH, Vsp-1), arrowprops=dict(arrowstyle="->", color="red", lw=2))
-ax1.annotate(f"V_TL = {VTL} V", xy=(VTL, -16), fontsize=10, ha="center", color="blue")
-ax1.annotate(f"V_TH = {VTH} V", xy=(VTH, -16), fontsize=10, ha="center", color="red")
-ax1.set_xlabel("V_in (V)"); ax1.set_ylabel("V_out (V)"); ax1.set_title("Hysteresis Transfer Characteristic")
-ax1.set_xlim(-0.5, 5.5); ax1.legend(); ax1.grid(True, alpha=0.3)
-ax2.plot(t_sm*1e3, Vin_sm, "b-", linewidth=1.5, label="V_in")
-ax2.axhline(y=VTH, color="red", linestyle="--", alpha=0.5, label=f"V_TH = {VTH} V")
-ax2.axhline(y=VTL, color="blue", linestyle="--", alpha=0.5, label=f"V_TL = {VTL} V")
-ax2t=ax2.twinx(); ax2t.plot(t_sm*1e3, Vout_sm, "r-", linewidth=1.5, alpha=0.7, label="V_out")
-ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("V_in (V)", color="blue"); ax2t.set_ylabel("V_out (V)", color="red")
-ax2.set_title("Schmitt Trigger Time Response")
-l1, lb1 = ax2.get_legend_handles_labels(); l2, lb2 = ax2t.get_legend_handles_labels()
-ax2.legend(l1+l2, lb1+lb2, fontsize=8); ax2.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "ch13_schmitt_trigger.png")
-
-# --- 13.7.2 Slew Rate ---
-SR=13e6; Vpp_sr=20; f_sr=200e3; t_sr=np.linspace(0, 10e-6, 5000); T_sr=1/f_sr
-v_ideal=Vpp_sr/2*np.sign(np.sin(2*np.pi*f_sr*t_sr))
-v_slew=np.zeros_like(t_sr); v_slew[0]=v_ideal[0]; dt_sr=t_sr[1]-t_sr[0]
-for i in range(1, len(t_sr)):
-    d=v_ideal[i]-v_slew[i-1]; mx=SR*dt_sr
-    v_slew[i]=v_slew[i-1]+np.sign(d)*min(abs(d), mx)
-t_rise_sr=Vpp_sr/SR
-
-fig, ax = plt.subplots(figsize=(10, 5))
-ax.plot(t_sr*1e6, v_ideal, "b--", linewidth=1, alpha=0.5, label="Ideal square wave")
-ax.plot(t_sr*1e6, v_slew, "r-", linewidth=2, label=f"Slew-limited (SR = 13 V/μs)")
-ax.annotate(f"Rise time = {t_rise_sr*1e6:.2f} μs", xy=(T_sr/2*1e6+t_rise_sr/2*1e6, 0), xytext=(T_sr/2*1e6+2, -4),
-            fontsize=10, arrowprops=dict(arrowstyle="->", color="green"), color="green")
-ax.set_xlabel("Time (μs)"); ax.set_ylabel("Voltage (V)")
-ax.set_title(f"Slew Rate Limiting: 200 kHz, SR = 13 V/μs"); ax.legend(); ax.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "ch13_slew_rate.png")
-
 # --- 13.2.5 Log Amplifier Transfer Curve ---
-kT_q = 0.02585; I_S_log = 1e-14; R_in_log = 10e3
+_p = P13.LOG_AMP; _d = P13.log_amp()
+kT_q = _p["kT_q"]; I_S_log = _p["IS"]; R_in_log = _p["Rin"]
 V_in_log = np.logspace(-2, 1, 500)
 V_out_log = -kT_q * np.log(V_in_log / R_in_log / I_S_log)
-V_pts = [0.01, 0.1, 1.0, 10.0]
-Vo_pts = [-kT_q * np.log(v / R_in_log / I_S_log) for v in V_pts]
-
-fig, ax = plt.subplots(figsize=(10, 5))
+fig, ax = plt.subplots(figsize=(10, 5.5))
 ax.semilogx(V_in_log, V_out_log * 1000, "b-", linewidth=2,
-            label="V_out = -(kT/q) ln(V_in/(I_S R))")
-for v, vo in zip(V_pts, Vo_pts):
+            label=r"$V_{\mathrm{out}} = -(kT/q)\,\ln(V_{\mathrm{in}}/(I_S R_{\mathrm{in}}))$")
+for i, (v, vo) in enumerate(zip(_p["Vin"], _d["Vout"])):
     ax.plot(v, vo * 1000, "ro", markersize=8, zorder=5)
-    ax.annotate(f"{vo*1000:.0f} mV", xy=(v, vo*1000),
-                xytext=(v * 1.5, vo*1000 + 8), fontsize=9, color="red")
-ax.set_xlabel("V_in (V)"); ax.set_ylabel("V_out (mV)")
-ax.set_title("Log Amplifier Transfer Curve (I_S = 10⁻¹⁴ A, R_in = 10 kΩ, T = 25°C)")
-ax.annotate("−59.5 mV/decade", xy=(0.1, -536), fontsize=11, color="green",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8))
-ax.legend(); ax.grid(True, alpha=0.3, which="both")
+    last = i == len(_p["Vin"]) - 1
+    ax.annotate(f"{_num(vo*1000, '.0f')} mV", xy=(v, vo*1000),
+                xytext=((-12, -4) if last else (10, 6)), textcoords="offset points",
+                ha=("right" if last else "left"), va=("top" if last else "bottom"),
+                fontsize=10, color="red")
+ax.text(0.012, -640, f"{_num(_d['per_decade']*1000, '.1f')} mV/decade\n(kT/q = {kT_q*1e3:.2f} mV at 25 °C)",
+        fontsize=11, color="green", va="center",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.9))
+ax.set_xlabel(r"$V_{\mathrm{in}}$ (V)"); ax.set_ylabel(r"$V_{\mathrm{out}}$ (mV)")
+ax.set_ylim(-680, -440)
+ax.set_title(r"Log Amplifier Transfer Curve ($I_S$ = 10$^{-14}$ A, $R_{\mathrm{in}}$ = 10 kΩ, T = 25 °C)")
+ax.legend(loc="upper right"); ax.grid(True, alpha=0.3, which="both")
 fig.tight_layout()
 save(fig, "ch13_log_amp.png")
 
-# --- 13.5.4 MFB Bandpass Filter ---
-f0_mfb = 1000.0; Q_mfb = 10.0; A0_mfb = 5.0
-f_mfb = np.logspace(1.5, 4.5, 2000)
-u_mfb = f_mfb / f0_mfb
-H_mag_mfb = A0_mfb / np.sqrt(1 + Q_mfb**2 * (u_mfb - 1.0 / u_mfb)**2)
-H_dB_mfb = 20 * np.log10(H_mag_mfb)
-BW_mfb = f0_mfb / Q_mfb
-f_low_mfb = f0_mfb * (np.sqrt(1 + 1 / (4 * Q_mfb**2)) - 1 / (2 * Q_mfb))
-f_high_mfb = f0_mfb * (np.sqrt(1 + 1 / (4 * Q_mfb**2)) + 1 / (2 * Q_mfb))
-A0_dB_mfb = 20 * np.log10(A0_mfb)
-A3dB_mfb = A0_dB_mfb - 3
+# --- 13.3.3 TIA stability (noise gain vs open-loop gain) ---
+_p = P13.TIA; _d = P13.tia()
+pm_on = P13.tia_phase_margin(True); pm_off = P13.tia_phase_margin(False)
+f_t = np.logspace(3, 8, 3000); s_t = 2j * np.pi * f_t
+A_t = _p["A_OL0"] / (1 + s_t / (2 * np.pi * _p["GBW"] / _p["A_OL0"]))
+Rf, Cin, Cf = _p["Rf"], _p["Cin"], _p["Cf"]
+ng_off = 1 + s_t * Rf * Cin
+ng_on = (1 + s_t * Rf * (Cin + Cf)) / (1 + s_t * Rf * Cf)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.5))
+ax1.loglog(f_t, np.abs(A_t), "k-", linewidth=2, label=r"$|A_{\mathrm{OL}}|$ (GBW = 10 MHz)")
+ax1.loglog(f_t, np.abs(ng_off), "r--", linewidth=2, label=r"Noise gain, no $C_{\mathrm{f}}$")
+ax1.loglog(f_t, np.abs(ng_on), "b-", linewidth=2, label=r"Noise gain, $C_{\mathrm{f}}$ = 2 pF")
+ax1.plot(pm_off["fc"], np.abs(1 + 2j*np.pi*pm_off["fc"]*Rf*Cin), "ro", zorder=5)
+ax1.plot(pm_on["fc"], abs(_p["GBW"] / pm_on["fc"]), "bo", zorder=5)
+ax1.annotate(f"meets near {_d['fp']/1e3:.0f} kHz,\n40 dB/decade closure\nPM ≈ {pm_off['pm']:.0f}°",
+             xy=(pm_off["fc"], np.abs(1 + 2j*np.pi*pm_off["fc"]*Rf*Cin)), xytext=(1.5e6, 3e3),
+             fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
+ax1.annotate(f"flat at 1 + " + r"$C_{\mathrm{in}}/C_{\mathrm{f}}$" + f" = {_d['hf_noise_gain']:.1f}\nPM ≈ {pm_on['pm']:.0f}°",
+             xy=(pm_on["fc"], _p["GBW"] / pm_on["fc"]), xytext=(1.2e7, 3.0),
+             fontsize=10, color="blue", arrowprops=dict(arrowstyle="->", color="blue"))
+ax1.axvline(_d["fz_noCf"], color="gray", linestyle=":", alpha=0.6)
+ax1.text(_d["fz_noCf"] * 0.9, 300, f"zero {_d['fz_noCf']/1e3:.1f} kHz", rotation=90, ha="right", fontsize=9, color="gray")
+ax1.axvline(_d["f3dB"], color="gray", linestyle=":", alpha=0.6)
+ax1.text(_d["f3dB"] * 0.9, 300, r"$1/(2\pi R_{\mathrm{f}}C_{\mathrm{f}})$ = %d kHz" % round(_d["f3dB"]/1e3),
+         rotation=90, ha="right", fontsize=9, color="gray")
+ax1.set_xlabel("Frequency (Hz)"); ax1.set_ylabel("Gain (V/V)")
+ax1.set_title("Loop Gain Picture: Open-Loop Gain vs Noise Gain")
+ax1.set_ylim(0.5, 2e5); ax1.legend(loc="center left", bbox_to_anchor=(0.0, 0.40), fontsize=9); ax1.grid(True, alpha=0.3, which="both")
+for ng, c, lab in ((ng_off, "r--", r"no $C_{\mathrm{f}}$"), (ng_on, "b-", r"$C_{\mathrm{f}}$ = 2 pF")):
+    zf = Rf / (1 + s_t * Rf * (Cf if ng is ng_on else 0.0))
+    Z = zf / (1 + ng / A_t)
+    ax2.semilogx(f_t, 20 * np.log10(np.abs(Z) / Rf), c, linewidth=2, label=lab)
+ax2.axhline(-3, color="gray", linestyle=":", alpha=0.6, label="−3 dB")
+ax2.axvline(_d["f3dB"], color="green", linestyle=":", alpha=0.7)
+ax2.text(_d["f3dB"] * 1.1, -32, f"{_d['f3dB']/1e3:.0f} kHz", color="green", fontsize=10)
+ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel(r"$|V_{\mathrm{out}}/I_{\mathrm{in}}|$ relative to $R_{\mathrm{f}}$ = 100 kΩ (dB)")
+ax2.set_title("Closed-Loop Transimpedance Response")
+ax2.set_ylim(-40, 30); ax2.legend(loc="lower left", fontsize=10); ax2.grid(True, alpha=0.3, which="both")
+fig.suptitle(r"TIA Compensation (Example 13.3.3: $C_{\mathrm{in}}$ = 25 pF, $R_{\mathrm{f}}$ = 100 kΩ, GBW = 10 MHz)", fontsize=13)
+fig.tight_layout()
+save(fig, "ch13_tia_stability.png")
 
-fig, ax = plt.subplots(figsize=(10, 5))
-ax.semilogx(f_mfb, H_dB_mfb, "b-", linewidth=2, label=f"MFB Bandpass (Q = {Q_mfb:.0f})")
-ax.axvline(x=f0_mfb, color="red", linestyle="--", alpha=0.7, label=f"f₀ = {f0_mfb:.0f} Hz")
-ax.plot(f0_mfb, A0_dB_mfb, "ro", markersize=8, zorder=5)
-ax.annotate(f"f₀ = {f0_mfb:.0f} Hz\n|A₀| = {A0_dB_mfb:.1f} dB",
-            xy=(f0_mfb, A0_dB_mfb), xytext=(f0_mfb * 2.5, A0_dB_mfb - 4),
-            fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
-ax.axhline(y=A3dB_mfb, color="green", linestyle=":", alpha=0.7,
-           label=f"−3 dB level ({A3dB_mfb:.1f} dB)")
-ax.axvline(x=f_low_mfb, color="green", linestyle=":", alpha=0.5)
-ax.axvline(x=f_high_mfb, color="green", linestyle=":", alpha=0.5)
-ax.annotate("", xy=(f_high_mfb, A3dB_mfb - 1.5), xytext=(f_low_mfb, A3dB_mfb - 1.5),
+# --- 13.5.2 Sallen-Key ---
+_p = P13.SALLEN_KEY; _d = P13.sallen_key()
+fc_sk = _p["fc"]; Q_sk = _d["Q"]; f_sk = np.logspace(1, 5, 1000)
+s_n = 1j*f_sk/fc_sk; H_sk = 1/(1+s_n/Q_sk+s_n**2)
+H_mag_sk = 20*np.log10(np.abs(H_sk)); H_ph_sk = np.degrees(np.angle(H_sk))
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7))
+ax1.semilogx(f_sk, H_mag_sk, "b-", linewidth=2)
+ax1.axhline(y=-3, color="red", linestyle="--", alpha=0.6, label="−3 dB")
+ax1.axvline(x=fc_sk, color="red", linestyle=":", alpha=0.6, label=r"$f_c$ = %s Hz" % f"{fc_sk:,.0f}")
+f_sl = np.array([5000, 50000]); sl = -40*np.log10(f_sl/fc_sk)-3
+ax1.plot(f_sl, sl, "g--", linewidth=1.5, alpha=0.7, label="−40 dB/decade")
+ax1.set_ylabel("Magnitude (dB)"); ax1.set_title(r"Sallen-Key 2nd-Order Butterworth ($f_c$ = 1 kHz, Q = 0.707)")
+ax1.set_ylim(-80, 5); ax1.legend(loc="lower left"); ax1.grid(True, alpha=0.3, which="both")
+ax2.semilogx(f_sk, H_ph_sk, "r-", linewidth=2)
+ax2.axhline(y=-90, color="gray", linestyle=":", alpha=0.5); ax2.axvline(x=fc_sk, color="red", linestyle=":", alpha=0.6)
+ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel("Phase (°)"); ax2.set_ylim(-180, 0)
+ax2.grid(True, alpha=0.3, which="both")
+fig.tight_layout()
+save(fig, "ch13_sallen_key.png")
+
+# --- 13.5.4 MFB Bandpass Filter (Example 13.5.4 parts) ---
+_p = P13.MFB; _d = P13.mfb()
+f0_mfb = _p["f0"]
+f_mfb = np.logspace(np.log10(200), np.log10(20000), 2000)
+H_mfb = np.array([P13.mfb_response(_d["R1"], _d["R2"], _d["R3"], _p["C"], f) for f in f_mfb])
+H_dB_mfb = 20 * np.log10(np.abs(H_mfb))
+pk = _d["peak_dB"]; lvl = pk - 3
+fig, ax = plt.subplots(figsize=(10, 5.5))
+ax.semilogx(f_mfb, H_dB_mfb, "b-", linewidth=2, label=f"MFB bandpass (Q = {_p['Q']:g})")
+ax.plot(f0_mfb, pk, "ro", markersize=8, zorder=5)
+ax.annotate(f"f₀ = {f0_mfb/1e3:g} kHz, |A₀| = {_p['A0']:g} ({pk:.0f} dB)", xy=(f0_mfb, pk),
+            xytext=(f0_mfb * 1.35, pk + 2.2), fontsize=10, color="red",
+            arrowprops=dict(arrowstyle="->", color="red"))
+ax.axhline(y=lvl, color="green", linestyle=":", alpha=0.7, label=f"−3 dB level ({lvl:.0f} dB)")
+for fx in (_d["fL"], _d["fH"]):
+    ax.axvline(x=fx, color="green", linestyle=":", alpha=0.5)
+ax.annotate("", xy=(_d["fH"], lvl), xytext=(_d["fL"], lvl),
             arrowprops=dict(arrowstyle="<->", color="green", lw=1.5))
-ax.annotate(f"BW = {BW_mfb:.0f} Hz",
-            xy=((f_low_mfb + f_high_mfb) / 2, A3dB_mfb - 2.5), ha="center", fontsize=10, color="green")
-ax.annotate(f"Q = f₀/BW = {Q_mfb:.0f}",
-            xy=(150, A0_dB_mfb - 8), fontsize=11,
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8))
+ax.text(_d["fL"] * 0.95, lvl + 0.6, f"BW = {_d['BW']:.0f} Hz\n{_d['fL']:,.0f}–{_d['fH']:,.0f} Hz",
+        ha="right", va="bottom", fontsize=10, color="green")
+ax.text(230, 24, f"Q = f₀/BW = {_p['Q']:g}\n" + r"$R_1$ = %.2f kΩ, $R_2$ = %.1f kΩ," % (_d["R1"]/1e3, _d["R2"]/1e3)
+        + "\n" + r"$R_3$ = %.0f Ω, $C$ = %g nF" % (_d["R3"], _p["C"]*1e9),
+        fontsize=10, va="top", bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.9))
 ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Magnitude (dB)")
-ax.set_title(f"MFB Bandpass Filter (f₀ = {f0_mfb:.0f} Hz, Q = {Q_mfb:.0f}, |A₀| = {A0_mfb:.0f})")
-ax.set_ylim(A0_dB_mfb - 35, A0_dB_mfb + 5); ax.legend(); ax.grid(True, alpha=0.3, which="both")
+ax.set_title(f"MFB Bandpass Filter (f₀ = {f0_mfb/1e3:g} kHz, Q = {_p['Q']:g}, |A₀| = {_p['A0']:g})")
+ax.set_ylim(-18, 27); ax.legend(loc="center right"); ax.grid(True, alpha=0.3, which="both")
 fig.tight_layout()
 save(fig, "ch13_mfb_bandpass.png")
 
 # --- 13.5.5 Active Twin-T Notch Filter ---
-f0_notch = 60; k_notch = 0.96; Q_notch = 1 / (4 * (1 - k_notch))
+_p = P13.NOTCH; _d = P13.notch()
+f0_notch = _p["f0"]; Q_notch = _d["Q"]
 f_notch = np.linspace(1, 200, 5000)
 s_n = 1j * f_notch / f0_notch
 H_notch = (s_n**2 + 1) / (s_n**2 + s_n / Q_notch + 1)
 H_mag_notch = 20 * np.log10(np.abs(H_notch))
-
 fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(f_notch, H_mag_notch, "b-", linewidth=2)
-ax.axvline(x=60, color="red", linestyle="--", alpha=0.6, label="f₀ = 60 Hz")
-BW_notch = f0_notch / Q_notch
-ax.axvspan(60 - BW_notch/2, 60 + BW_notch/2, alpha=0.15, color="orange",
-           label=f"BW = {BW_notch:.1f} Hz (Q = {Q_notch:.2f})")
+ax.axvline(x=f0_notch, color="red", linestyle="--", alpha=0.6, label=f"f₀ = {f0_notch:g} Hz")
+ax.axvspan(f0_notch - _d["BW"]/2, f0_notch + _d["BW"]/2, alpha=0.15, color="orange",
+           label=f"BW = {_d['BW']:.1f} Hz (Q = {Q_notch:.2f})")
 ax.axhline(y=-3, color="gray", linestyle=":", alpha=0.5, label="−3 dB")
 ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("Magnitude (dB)")
-ax.set_title("Active Twin-T Notch Filter (f₀ = 60 Hz, k = 0.96)")
-ax.set_ylim(-50, 5); ax.legend(); ax.grid(True, alpha=0.3)
+ax.set_title(f"Active Twin-T Notch Filter (f₀ = {f0_notch:g} Hz, k = {_p['k']:g})")
+ax.set_ylim(-50, 5); ax.legend(loc="lower right"); ax.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch13_notch_filter.png")
 
+# --- 13.6.2 Schmitt Trigger (Example 13.6.2: 5 V / 0 V, 3.0 V / 2.0 V) ---
+_p = P13.SCHMITT; _d = P13.schmitt()
+VTH, VTL, VOH, VOL = _p["VTH"], _p["VTL"], _p["VOH"], _p["VOL"]
+t_sm = np.linspace(0, 4e-3, 4000); Vin_sm = 2.5 + 1.5*np.sin(2*np.pi*500*t_sm)
+Vout_sm = np.zeros_like(Vin_sm); high = False
+for i in range(len(Vin_sm)):
+    if not high and Vin_sm[i] >= VTH: high = True
+    elif high and Vin_sm[i] <= VTL: high = False
+    Vout_sm[i] = VOH if high else VOL
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.5))
+ax1.plot([0, VTH], [VOL, VOL], "b-", linewidth=2.5, label=r"Input rising (output low until $V_{\mathrm{TH}}$)")
+ax1.plot([VTH, VTH], [VOL, VOH], "b-", linewidth=2.5)
+ax1.plot([VTH, 5.0], [VOH, VOH], "k-", linewidth=2.5)
+ax1.plot([5.0, VTL], [VOH, VOH], "r-", linewidth=2.5, label=r"Input falling (output high until $V_{\mathrm{TL}}$)")
+ax1.plot([VTL, VTL], [VOH, VOL], "r-", linewidth=2.5)
+ax1.plot([VTL, 0], [VOL, VOL], "k-", linewidth=2.5)
+ax1.annotate("", xy=(VTH, 3.4), xytext=(VTH, 1.6), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2))
+ax1.annotate("", xy=(VTL, 1.6), xytext=(VTL, 3.4), arrowprops=dict(arrowstyle="-|>", color="red", lw=2))
+ax1.annotate("", xy=(1.6, VOL), xytext=(0.8, VOL), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2))
+ax1.annotate("", xy=(3.6, VOH), xytext=(4.4, VOH), arrowprops=dict(arrowstyle="-|>", color="red", lw=2))
+ax1.text(VTH + 0.08, 1.0, r"$V_{\mathrm{TH}}$ = %.1f V" % VTH, color="blue", fontsize=10)
+ax1.text(VTL - 0.08, 4.0, r"$V_{\mathrm{TL}}$ = %.1f V" % VTL, color="red", fontsize=10, ha="right")
+ax1.set_xlabel(r"$V_{\mathrm{in}}$ (V)"); ax1.set_ylabel(r"$V_{\mathrm{out}}$ (V)")
+ax1.set_title(f"Hysteresis Loop ({VOH:g} V / {VOL:g} V output, " + r"$V_{\mathrm{H}}$" + f" = {_d['VH']:.1f} V)")
+ax1.set_xlim(-0.2, 5.2); ax1.set_ylim(-0.8, 7.2)
+ax1.legend(loc="upper left", fontsize=9); ax1.grid(True, alpha=0.3)
+ax2.plot(t_sm*1e3, Vin_sm, "b-", linewidth=1.5, label=r"$V_{\mathrm{in}}$")
+ax2.plot(t_sm*1e3, Vout_sm, "r-", linewidth=1.8, alpha=0.8, label=r"$V_{\mathrm{out}}$")
+ax2.axhline(y=VTH, color="blue", linestyle="--", alpha=0.5, label=r"$V_{\mathrm{TH}}$ = %.1f V" % VTH)
+ax2.axhline(y=VTL, color="red", linestyle="--", alpha=0.5, label=r"$V_{\mathrm{TL}}$ = %.1f V" % VTL)
+ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("Voltage (V)"); ax2.set_ylim(-0.8, 7.2)
+ax2.set_title("Schmitt Trigger Time Response")
+ax2.legend(loc="upper center", ncol=4, fontsize=9); ax2.grid(True, alpha=0.3)
+fig.tight_layout()
+save(fig, "ch13_schmitt_trigger.png")
+
+# --- 13.6.3 Wien network response ---
+_p = P13.WIEN; _d = P13.wien()
+f_w = np.logspace(np.log10(_p["f0"]) - 2, np.log10(_p["f0"]) + 2, 2000)
+x_w = f_w / _p["f0"]
+beta_w = 1 / (3 + 1j * (x_w - 1 / x_w))
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
+ax1.semilogx(f_w, np.abs(beta_w), "b-", linewidth=2, label=r"$|\beta(f)| = |V_+/V_{\mathrm{out}}|$")
+ax1.axhline(1/3, color="red", linestyle="--", alpha=0.6, label="1/3")
+ax1.axvline(_p["f0"], color="red", linestyle=":", alpha=0.6)
+ax1.plot(_p["f0"], 1/3, "ro", zorder=5)
+ax1.annotate(f"f₀ = {_p['f0']/1e3:g} kHz, |β| = 1/3", xy=(_p["f0"], 1/3), xytext=(_p["f0"]*2.2, 0.36),
+             fontsize=10, color="red", arrowprops=dict(arrowstyle="->", color="red"))
+ax1.set_ylabel("|β| (V/V)"); ax1.set_ylim(0, 0.42)
+ax1.set_title(f"Wien Network Feedback Fraction (R = {_d['R']:,.0f} Ω, C = {_p['C']*1e9:g} nF)")
+ax1.legend(loc="upper left"); ax1.grid(True, alpha=0.3, which="both")
+ax2.semilogx(f_w, np.degrees(np.angle(beta_w)), "r-", linewidth=2)
+ax2.axhline(0, color="gray", linestyle="--", alpha=0.6); ax2.axvline(_p["f0"], color="red", linestyle=":", alpha=0.6)
+ax2.text(_p["f0"]*1.15, 8, "0° at f₀: the amplifier gain of 3 closes the loop", fontsize=10)
+ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel("Phase (°)"); ax2.set_ylim(-95, 95)
+ax2.set_yticks([-90, -45, 0, 45, 90]); ax2.grid(True, alpha=0.3, which="both")
+fig.tight_layout()
+save(fig, "ch13_wien_network.png")
+
 # --- 13.6.4 Relaxation Oscillator ---
-R_rx = 22e3; C_rx = 10e-9; beta_rx = 0.5; Vsat_rx = 12
-tau_rx = R_rx * C_rx; VTH_rx = beta_rx * Vsat_rx; VTL_rx = -VTH_rx
-f_rx = 1 / (2 * tau_rx * np.log((1 + beta_rx) / (1 - beta_rx)))
+_p = P13.RELAXATION; _d = P13.relaxation()
+R_rx = _p["R"]; C_rx = _p["C"]; beta_rx = _d["beta"]; Vsat_rx = _p["Vsat"]
+tau_rx = R_rx * C_rx; VTH_rx = _d["VT"]; VTL_rx = -VTH_rx; f_rx = _d["f"]
 dt_rx = 0.5e-6; t_rx = np.arange(0, 4 / f_rx, dt_rx)
 v_cap_rx = np.zeros_like(t_rx); v_out_rx = np.zeros_like(t_rx)
 v_cap_rx[0] = VTL_rx; v_out_rx[0] = Vsat_rx
@@ -4766,19 +4865,86 @@ for i in range(1, len(t_rx)):
     if v_out_rx[i-1] > 0 and v_cap_rx[i] >= VTH_rx: v_out_rx[i] = -Vsat_rx
     elif v_out_rx[i-1] < 0 and v_cap_rx[i] <= VTL_rx: v_out_rx[i] = Vsat_rx
     else: v_out_rx[i] = v_out_rx[i-1]
-
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 7), sharex=True)
-ax1.plot(t_rx*1e3, v_out_rx, "r-", linewidth=1.5, label="V_out (square wave)")
-ax1.set_ylabel("V_out (V)"); ax1.set_title(f"Relaxation Oscillator (f = {f_rx:.0f} Hz)")
-ax1.set_ylim(-15, 15); ax1.legend(); ax1.grid(True, alpha=0.3)
-ax2.plot(t_rx*1e3, v_cap_rx, "b-", linewidth=2, label="V_cap (exponential)")
-ax2.axhline(y=VTH_rx, color="red", linestyle="--", alpha=0.6, label=f"V_TH = +{VTH_rx:.0f} V")
-ax2.axhline(y=VTL_rx, color="blue", linestyle="--", alpha=0.6, label=f"V_TL = {VTL_rx:.0f} V")
-ax2.set_xlabel("Time (ms)"); ax2.set_ylabel("V_cap (V)")
-ax2.set_title(f"Capacitor Voltage (R = 22 kΩ, C = 10 nF, β = {beta_rx})"); ax2.legend(); ax2.grid(True, alpha=0.3)
+ax1.plot(t_rx*1e3, v_out_rx, "r-", linewidth=1.5, label=r"$V_{\mathrm{out}}$ (square wave)")
+ax1.set_ylabel(r"$V_{\mathrm{out}}$ (V)"); ax1.set_title(f"Relaxation Oscillator (f = {f_rx:,.0f} Hz)")
+ax1.set_ylim(-15, 15); ax1.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0)); ax1.grid(True, alpha=0.3)
+ax2.plot(t_rx*1e3, v_cap_rx, "b-", linewidth=2, label=r"$V_C$ (exponential)")
+ax2.axhline(y=VTH_rx, color="red", linestyle="--", alpha=0.6, label=r"$V_{\mathrm{TH}}$ = +%.0f V" % VTH_rx)
+ax2.axhline(y=VTL_rx, color="blue", linestyle="--", alpha=0.6, label=r"$V_{\mathrm{TL}}$ = %s V" % _num(VTL_rx, ".0f"))
+ax2.set_xlabel("Time (ms)"); ax2.set_ylabel(r"$V_C$ (V)"); ax2.set_ylim(-9, 9)
+ax2.set_title(f"Capacitor Voltage (R = {R_rx/1e3:g} kΩ, C = {C_rx*1e9:g} nF, β = {beta_rx:g})")
+ax2.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0)); ax2.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch13_relaxation_osc.png")
 
+# --- 13.7.2 Slew Rate (100 kHz square wave, steady state at -10 V) ---
+_p = P13.SLEW; _d = P13.slew()
+SR = _p["SR"]; Vp = _p["Vp"]; T_sr = 1 / _p["f_square"]; t0 = 2e-6
+t_sr = np.linspace(0, 2.2 * T_sr, 22001)
+v_ideal = np.where(((t_sr - t0) % T_sr) < T_sr / 2, Vp, -Vp)
+v_ideal[t_sr < t0] = -Vp
+v_slew = np.empty_like(t_sr); v_slew[0] = -Vp; dt_sr = t_sr[1] - t_sr[0]
+for i in range(1, len(t_sr)):
+    dd = v_ideal[i] - v_slew[i-1]
+    v_slew[i] = v_slew[i-1] + np.sign(dd) * min(abs(dd), SR * dt_sr)
+t10 = t0 + 0.1 * 2 * Vp / SR; t90 = t0 + 0.9 * 2 * Vp / SR
+fig, ax = plt.subplots(figsize=(10, 5.5))
+ax.plot(t_sr*1e6, v_ideal, "b--", linewidth=1, alpha=0.5, label="Ideal square wave")
+ax.plot(t_sr*1e6, v_slew, "r-", linewidth=2, label=f"Slew-limited output (SR = {SR/1e6:g} V/μs)")
+for lv in (-0.8 * Vp, 0.8 * Vp):
+    ax.axhline(lv, color="gray", linestyle=":", alpha=0.6)
+ax.text((t0 + 0.8 * T_sr)*1e6, 0.8*Vp + 0.3, "90%", ha="center", va="bottom", fontsize=9, color="gray")
+ax.text((t0 + 0.8 * T_sr)*1e6, -0.8*Vp + 0.3, "10%", ha="center", va="bottom", fontsize=9, color="gray")
+ax.annotate("", xy=(t90*1e6, 0.8*Vp), xytext=(t10*1e6, 0.8*Vp),
+            arrowprops=dict(arrowstyle="<->", color="green", lw=1.5))
+ax.plot([t10*1e6, t10*1e6], [-0.8*Vp, 0.8*Vp], color="green", lw=0.8, alpha=0.6)
+ax.annotate(f"10–90% rise time = {_d['t_10_90']*1e6:.3f} μs\n(full swing {_d['t_full']*1e6:.3f} μs)",
+            xy=((t0 + Vp / SR)*1e6, 0), xytext=(4.2, 12.0),
+            fontsize=10, color="green", arrowprops=dict(arrowstyle="->", color="green"))
+ax.set_xlabel("Time (μs)"); ax.set_ylabel("Voltage (V)"); ax.set_ylim(-17, 15.5)
+ax.set_title(f"Slew Rate Limiting: {_p['f_square']/1e3:g} kHz, ±{Vp:g} V, SR = {SR/1e6:g} V/μs")
+ax.legend(loc="lower center", ncol=2); ax.grid(True, alpha=0.3)
+fig.tight_layout()
+save(fig, "ch13_slew_rate.png")
+
+# --- 13.7.5 Noise vs source resistance ---
+_p = P13.NOISE; _d = P13.noise()
+R_n = np.logspace(1, 6, 1000)
+e_th = np.sqrt(_p["four_kT"] * R_n); e_i = _p["i_n"] * R_n; e_v = np.full_like(R_n, _p["en"])
+e_tot = np.sqrt(e_v**2 + e_i**2 + e_th**2)
+fig, ax = plt.subplots(figsize=(10, 6))
+ax.loglog(R_n, e_v*1e9, "b--", linewidth=1.8, label=r"$e_n$ = %g nV/√Hz" % (_p["en"]*1e9))
+ax.loglog(R_n, e_th*1e9, "g--", linewidth=1.8, label=r"Thermal $\sqrt{4kTR_S}$")
+ax.loglog(R_n, e_i*1e9, "m--", linewidth=1.8, label=r"$i_n R_S$ ($i_n$ = %g pA/√Hz)" % (_p["i_n"]*1e12))
+ax.loglog(R_n, e_tot*1e9, "k-", linewidth=2.5, label="Total input-referred noise")
+xs = (("A", _d["R_thermal_eq_en"], _p["en"], "thermal noise = $e_n$"),
+      ("B", _d["R_in_eq_en"], _p["en"], "$i_n R_S$ = $e_n$"),
+      ("C", _d["R_in_eq_thermal"], np.sqrt(_p["four_kT"] * _d["R_in_eq_thermal"]), "$i_n R_S$ = thermal noise"))
+box = []
+for tag, Rx, yv, what in xs:
+    ax.plot(Rx, yv * 1e9, "o", color="dimgray", markersize=6, zorder=5)
+    ax.annotate(tag, xy=(Rx, yv * 1e9), xytext=(6, -14), textcoords="offset points",
+                fontsize=10, color="dimgray", fontweight="bold")
+    rtxt = f"{Rx:,.0f} Ω" if Rx < 1e3 else (f"{Rx/1e3:.2f} kΩ" if Rx < 1e4 else f"{Rx/1e3:.1f} kΩ")
+    box.append(f"{tag}: {what} at {rtxt}")
+ax.text(2.2e3, 1500, "Crossovers\n" + "\n".join(box), fontsize=10, va="top", color="dimgray",
+        bbox=dict(boxstyle="round,pad=0.4", facecolor="white", edgecolor="lightgray"))
+ax.plot(_p["Rs"], _d["total"]*1e9, "ro", markersize=9, zorder=6)
+ax.annotate(r"Example 13.7.5: $R_S$ = 1 kΩ" + f"\ntotal = {_d['total']*1e9:.2f} nV/√Hz",
+            xy=(_p["Rs"], _d["total"]*1e9), xytext=(25, 12), fontsize=10, color="red",
+            arrowprops=dict(arrowstyle="->", color="red"))
+ax.set_xlabel(r"Source resistance $R_S$ (Ω)"); ax.set_ylabel("Noise density (nV/√Hz)")
+ax.set_title("Input-Referred Noise vs Source Resistance (bipolar-input op-amp, 300 K)")
+ax.set_xlim(10, 1e6); ax.set_ylim(0.3, 3000)
+ax.legend(loc="upper left", fontsize=10); ax.grid(True, alpha=0.3, which="both")
+fig.tight_layout()
+save(fig, "ch13_noise_vs_rs.png")
+
+# --- Chapter 13 schematics (full-wave rectifier, current-sense placement,
+#     triangle-wave generator) are drawn by scripts/generate_ch13_figures.py.
+import generate_ch13_figures as _g13
+_g13.main(IMG_DIR)
 
 # ============================================================
 # Chapter 16: Antenna Design
