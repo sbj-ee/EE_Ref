@@ -6769,10 +6769,15 @@ for _p_g, _lbl_g, _c_g in [
     _ax_eth_g.plot(_p_g, _e_g, "o", color=_c_g, markersize=9, zorder=5)
     _dx_g = 200 if _p_g < 500 else (-1200 if _p_g == 9000 else 300)
     _dy_g = -4  if _p_g < 500 else 2
+    # The 1500 B point sits at 97.5%, so its label goes below the curve
+    # to keep it clear of the title and subtitle.
+    if _p_g == 1500:
+        _dy_g = -5
     _ax_eth_g.annotate(
         f"{_lbl_g}\n{_e_g:.1f}%",
         xy=(_p_g, _e_g), xytext=(_p_g + _dx_g, _e_g + _dy_g),
         fontsize=9, color=_c_g,
+        va="top" if _p_g == 1500 else "baseline",
         arrowprops=dict(arrowstyle="->", color=_c_g),
     )
 _ax_eth_g.axvline(x=1500, color="gray", linestyle="--", alpha=0.6, linewidth=1)
@@ -6827,10 +6832,8 @@ _ax_fib_g.annotate(
 )
 _ax_fib_g.axhline(y=0, color="black", linewidth=1.2)
 _ax_fib_g.fill_between(_dist_km_g, 0, -15, alpha=0.08, color="red", label="Link fails (margin < 0)")
-_ax_fib_g.axhline(y=_sys_margin_g, color="gray", linestyle=":", alpha=0.6,
-                  label=f"System margin = {_sys_margin_g} dB")
 _ax_fib_g.set_xlabel("Fiber Length (km)", fontsize=10)
-_ax_fib_g.set_ylabel("Available Power Margin (dB)", fontsize=10)
+_ax_fib_g.set_ylabel(f"Margin After {_sys_margin_g:.0f} dB System Margin (dB)", fontsize=10)
 _ax_fib_g.set_title(
     f"SMF Link Budget: Margin vs Distance\n"
     f"(Budget = {_budget_g} dB; fixed losses = {_fixed_g} dB; system margin = {_sys_margin_g} dB)",

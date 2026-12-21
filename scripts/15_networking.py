@@ -72,10 +72,15 @@ def _(np, plt):
         _ax_eth.plot(_p, _e, "o", color=_c, markersize=9, zorder=5)
         _dx = 200 if _p < 500 else (-1200 if _p == 9000 else 300)
         _dy = -4  if _p < 500 else 2
+        # The 1500 B point sits at 97.5%, so its label goes below the curve
+        # to keep it clear of the title and subtitle.
+        if _p == 1500:
+            _dy = -5
         _ax_eth.annotate(
             f"{_lbl}\n{_e:.1f}%",
             xy=(_p, _e), xytext=(_p + _dx, _e + _dy),
             fontsize=9, color=_c,
+            va="top" if _p == 1500 else "baseline",
             arrowprops=dict(arrowstyle="->", color=_c),
         )
 
@@ -164,11 +169,9 @@ def _(np, plt):
     _ax_fib.axhline(y=0, color="black", linewidth=1.2)
     _ax_fib.fill_between(_dist_km, 0, -15, alpha=0.08, color="red",
                          label="Link fails (margin < 0)")
-    _ax_fib.axhline(y=_sys_margin, color="gray", linestyle=":", alpha=0.6,
-                    label=f"System margin = {_sys_margin} dB")
 
     _ax_fib.set_xlabel("Fiber Length (km)", fontsize=10)
-    _ax_fib.set_ylabel("Available Power Margin (dB)", fontsize=10)
+    _ax_fib.set_ylabel(f"Margin After {_sys_margin:.0f} dB System Margin (dB)", fontsize=10)
     _ax_fib.set_title(
         f"SMF Link Budget: Margin vs Distance\n"
         f"(Budget = {_budget} dB; fixed losses = {_fixed} dB; "
