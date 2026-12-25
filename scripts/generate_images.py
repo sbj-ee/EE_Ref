@@ -5001,9 +5001,9 @@ ax.annotate(f"R = {R_ex_r} m\nf_b = {fb_ex_r/1e6:.1f} MHz\n(exceeds ADC limit)",
             xy=(R_ex_r, fb_ex_r/1e6), xytext=(R_ex_r+8, fb_ex_r/1e6-5),
             fontsize=10, arrowprops=dict(arrowstyle="->", color="green"), color="green")
 ax.annotate(f"R_max = {R_max_adc:.0f} m\n(at 40 MHz ADC)",
-            xy=(R_max_adc, f_nyq/1e6), xytext=(R_max_adc+8, f_nyq/1e6+5),
+            xy=(R_max_adc, f_nyq/1e6), xytext=(R_max_adc+8, f_nyq/1e6+14),
             fontsize=10, arrowprops=dict(arrowstyle="->", color="red"), color="red")
-ax.annotate(f"ΔR = {dR_fmcw*100:.2f} cm", xy=(5, 2), fontsize=11, color="purple",
+ax.annotate(f"ΔR = {dR_fmcw*100:.2f} cm", xy=(9, 2.6), fontsize=11, color="purple",
             bbox=dict(boxstyle="round,pad=0.3", facecolor="lightyellow", alpha=0.8))
 ax.set_xlabel("Range (m)"); ax.set_ylabel("Beat Frequency (MHz)")
 ax.set_title("FMCW Radar: Beat Frequency vs Range (77 GHz, B = 4 GHz, T = 40 μs)")
