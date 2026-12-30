@@ -6,10 +6,28 @@ app = marimo.App()
 
 @app.cell
 def _():
+    import os
+    import sys
+
     import marimo as mo
     import numpy as np
     import matplotlib.pyplot as plt
-    return mo, np, plt
+
+    # Shared Chapter 19 figure code (scripts/ch19_figures.py), the same source
+    # used by scripts/generate_ch19_figures.py and scripts/generate_images.py.
+    # The notebook may be run as "python scripts/19_engineering_economics.py",
+    # through "marimo export html", or from another working directory, so put
+    # this file's own directory on sys.path rather than relying on the cwd.
+    try:
+        _nb_dir = str(mo.notebook_dir() or "")
+    except Exception:
+        _nb_dir = ""
+    if not _nb_dir:
+        _nb_dir = os.path.dirname(os.path.abspath(__file__))
+    if _nb_dir not in sys.path:
+        sys.path.insert(0, _nb_dir)
+    import ch19_figures as ch19
+    return ch19, mo, np, plt
 
 
 @app.cell
@@ -19,7 +37,10 @@ def _(mo):
         # Chapter 19: Engineering Economics — Example Visualizations
 
         Interactive graphs for selected example problems from Chapter 19,
-        covering compound interest, depreciation methods, and sensitivity analysis.
+        covering compound interest, depreciation methods, and sensitivity analysis,
+        plus the figures added for cash flow diagrams, gradient series, rate of
+        return, benefit-cost, after-tax analysis, replacement, inflation, capital
+        budgeting, breakeven, scenarios, and life cycle cost.
         """
     )
     return
@@ -241,6 +262,385 @@ def _(np, plt):
     ax3.grid(True, alpha=0.3)
     fig3.tight_layout()
     fig3
+    return
+
+
+# --- Figures added with the Chapter 19 figure PR (drawn by scripts/ch19_figures.py) ---
+
+
+# --- 19.2.1 Cash Flow Diagram Conventions ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.2.1 Cash Flow Diagram Conventions (Figure 19.2.1)
+
+        Example 19.2.1: a $150,000 transformer, $35,000/year savings for 6 years, and
+$10,000 salvage at the end of year 6. Upward arrows are inflows; downward
+arrows are outflows.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_2_1 = ch19.fig_19_2_1()
+    fig_19_2_1
+    return
+
+
+# --- 19.3.4 Arithmetic Gradient Series ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.3.4 Arithmetic Gradient Series (Figure 19.3.4)
+
+        Example 19.3.4: maintenance starts at $5,000 in year 1 and increases by
+$1,200/year. Each bar is split into the base amount and the gradient part.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_3_4 = ch19.fig_19_3_4()
+    fig_19_3_4
+    return
+
+
+# --- 19.3.5 Geometric Gradient Series ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.3.5 Geometric Gradient Series (Figure 19.3.5)
+
+        Example 19.3.5: $200,000 in year 1 escalating at 4%/year, i = 9%, 15 years.
+Panel (b) is a comparison with g = i = 9% on the same year-1 cost.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_3_5 = ch19.fig_19_3_5()
+    fig_19_3_5
+    return
+
+
+# --- 19.4.3 LCM Timeline for Unequal Lives ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.4.3 LCM Timeline for Unequal Lives (Figure 19.4.3)
+
+        Example 19.4.3: a 15-year overhead line repeated once, compared with a
+30-year underground cable over the 30-year LCM at i = 6%.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_4_3 = ch19.fig_19_4_3()
+    fig_19_4_3
+    return
+
+
+# --- 19.6.2 NPV versus Discount Rate ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.6.2 NPV versus Discount Rate (Figure 19.6.2)
+
+        (a) Example 19.6.1: NPV crosses zero at the IRR (13.44% by interpolation);
+NPV at the 12% MARR is positive. (b) Example 19.6.2: the NPV curves of
+Options A and B cross at the incremental IRR, 11.82%.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_6 = ch19.fig_19_6()
+    fig_19_6
+    return
+
+
+# --- 19.6.3 Multiple Rates of Return ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.6.3 Multiple Rates of Return (Figure 19.6.3)
+
+        Illustrative cash flow −$1,000, +$3,000, −$2,200 with two positive IRRs
+(27.64% and 72.36%). Example 19.6.3 itself has only one positive IRR.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_6_3 = ch19.fig_19_6_3()
+    fig_19_6_3
+    return
+
+
+# --- 19.7.2 Incremental B/C Analysis ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.7.2 Incremental B/C Analysis (Figure 19.7.2)
+
+        Example 19.7.2: annual-worth benefits and costs of three automation levels,
+with the incremental B/C ratios 2.06, 1.68, and 1.53.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_7_2 = ch19.fig_19_7_2()
+    fig_19_7_2
+    return
+
+
+# --- 19.9.1 After-Tax Cash Flow and the Depreciation Tax Shield ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.9.1 After-Tax Cash Flow and the Depreciation Tax Shield (Figure 19.9.1)
+
+        Example 19.9.1: BTCF $120,000, straight-line depreciation $71,429/year,
+tax rate 25%, ATCF $107,857/year, tax shield $17,857/year.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_9_1 = ch19.fig_19_9_1()
+    fig_19_9_1
+    return
+
+
+# --- 19.10.1 Economic Service Life ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.10.1 Economic Service Life (Figure 19.10.1)
+
+        Example 19.10.1: capital recovery, maintenance annual worth, and EUAC for
+1 to 8 years of additional service; the ESL is 5 years (EUAC $6,558/year).
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_10_1 = ch19.fig_19_10_1()
+    fig_19_10_1
+    return
+
+
+# --- 19.10.3 Replacement over a Study Period ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.10.3 Replacement over a Study Period (Figure 19.10.3)
+
+        Example 19.10.3: replace now (PW $127,492) versus keep the defender to
+year 4 (PW $137,426) over a 10-year study period.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_10_3 = ch19.fig_19_10_3()
+    fig_19_10_3
+    return
+
+
+# --- 19.11.1 Inflation: Constant Dollars vs Actual Dollars ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.11.1 Inflation: Constant Dollars vs Actual Dollars (Figure 19.11.1)
+
+        Example 19.11.1: $50,000/year in today's dollars, 3% inflation, 10% market
+MARR. Both approaches give a present worth of about $300,950.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_11_1 = ch19.fig_19_11_1()
+    fig_19_11_1
+    return
+
+
+# --- 19.12.1 Capital Budgeting ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.12.1 Capital Budgeting (Figure 19.12.1)
+
+        Example 19.12.1: total NPV of every bundle of the five projects against its
+investment, with the $3.0M budget. The optimum is B + C + A + D ($480,000).
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_12_1 = ch19.fig_19_12_1()
+    fig_19_12_1
+    return
+
+
+# --- 19.13.1 Breakeven Operating Hours ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.13.1 Breakeven Operating Hours (Figure 19.13.1)
+
+        Example 19.13.1: total annual cost of the standard and premium motors
+versus operating hours, crossing at 4,416 h/yr.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_13_1 = ch19.fig_19_13_1()
+    fig_19_13_1
+    return
+
+
+# --- 19.13.2a Spider Plot ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.13.2a Spider Plot (Figure 19.13.2a)
+
+        Problem 19.13.6: NPV versus ±10% and ±20% changes in annual savings,
+project life, and MARR. Savings has the steepest slope.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_13_2a = ch19.fig_19_13_2a()
+    fig_19_13_2a
+    return
+
+
+# --- 19.13.3 Scenario Analysis ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.13.3 Scenario Analysis (Figure 19.13.3)
+
+        Example 19.13.3: wind turbine NPV for pessimistic (−$444,020), most likely
+($286,260), and optimistic ($925,255) capacity factors.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_13_3 = ch19.fig_19_13_3()
+    fig_19_13_3
+    return
+
+
+# --- 19.14.1 Life Cycle Cost Breakdown ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.14.1 Life Cycle Cost Breakdown (Figure 19.14.1)
+
+        Example 19.14.1: present worth of each LCC component for UPS Systems A
+($150,769) and B ($159,118).
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_14_1 = ch19.fig_19_14_1()
+    fig_19_14_1
+    return
+
+
+# --- 19.14.2 LCOE Breakdown ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## 19.14.2 LCOE Breakdown (Figure 19.14.2)
+
+        Example 19.14.2 (LCOE $70.12/MWh) and Problem 19.14.4 (LCOE $49.36/MWh),
+with each cost component's contribution to the LCOE.
+        """
+    )
+    return
+
+
+@app.cell
+def _(ch19):
+    fig_19_14_2 = ch19.fig_19_14_2()
+    fig_19_14_2
     return
 
 

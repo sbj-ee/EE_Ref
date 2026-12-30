@@ -5151,6 +5151,15 @@ ax.legend(fontsize=9, loc="upper left"); ax.grid(True, alpha=0.3)
 fig.tight_layout()
 save(fig, "ch19_sensitivity.png")
 
+# --- Chapter 19 figures added with the Chapter 19 figure PR (Figures 19.2.1
+#     through 19.14.2) are drawn by scripts/ch19_figures.py, which the marimo
+#     notebook scripts/19_engineering_economics.py and
+#     scripts/generate_ch19_figures.py also use.
+import sys as _c19sys
+_c19sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate_ch19_figures as _g19
+_g19.main(IMG_DIR)
+
 
 # ============================================================
 # Appendix A: Phasors
