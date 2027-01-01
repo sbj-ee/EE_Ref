@@ -5166,78 +5166,13 @@ _g19.main(IMG_DIR)
 # ============================================================
 print("Appendix A: Phasors")
 
-# --- A.3.1 Polar Form ---
-Z_p = -3+4j
-fig, ax = plt.subplots(figsize=(7, 7))
-ax.axhline(y=0, color="k", linewidth=0.5); ax.axvline(x=0, color="k", linewidth=0.5)
-ax.annotate("", xy=(Z_p.real, Z_p.imag), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-ax.plot(Z_p.real, Z_p.imag, "bo", markersize=10, zorder=5)
-ax.annotate(f"Z = {Z_p.real:.0f} + j{Z_p.imag:.0f}\n|Z| = {abs(Z_p):.0f}, θ = {np.degrees(np.angle(Z_p)):.1f}°",
-            xy=(Z_p.real, Z_p.imag), xytext=(Z_p.real-2.5, Z_p.imag+0.5), fontsize=11, color="blue")
-ax.plot([Z_p.real, Z_p.real], [0, Z_p.imag], "r--", linewidth=1, alpha=0.6)
-ax.plot([0, Z_p.real], [Z_p.imag, Z_p.imag], "r--", linewidth=1, alpha=0.6)
-theta_a=np.linspace(0, np.angle(Z_p), 50)
-ax.plot(1.5*np.cos(theta_a), 1.5*np.sin(theta_a), "g-", linewidth=1.5)
-ax.set_xlim(-6, 6); ax.set_ylim(-6, 6); ax.set_xlabel("Real"); ax.set_ylabel("Imaginary")
-ax.set_title("Complex Plane: Z = −3 + j4"); ax.set_aspect("equal"); ax.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "app_a_polar_form.png")
-
-# --- A.4.3 Phasor Addition ---
-V1=100+0j; V2=0+60j; Vt=V1+V2
-fig, ax = plt.subplots(figsize=(8, 7))
-ax.axhline(y=0, color="k", linewidth=0.5); ax.axvline(x=0, color="k", linewidth=0.5)
-ax.annotate("", xy=(V1.real, V1.imag), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-ax.annotate("V₁ = 100∠0° V", xy=(50, -8), fontsize=11, color="blue")
-ax.annotate("", xy=(Vt.real, Vt.imag), xytext=(V1.real, V1.imag), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-ax.annotate("V₂ = 60∠90° V", xy=(V1.real+3, V1.imag+25), fontsize=11, color="red")
-ax.annotate("", xy=(Vt.real, Vt.imag), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-ax.annotate(f"V_total = {abs(Vt):.1f}∠{np.degrees(np.angle(Vt)):.1f}° V",
-            xy=(Vt.real/2-15, Vt.imag/2+5), fontsize=11, color="green", fontweight="bold")
-ax.set_xlim(-20, 130); ax.set_ylim(-20, 80); ax.set_xlabel("Real (V)"); ax.set_ylabel("Imaginary (V)")
-ax.set_title("Phasor Addition: V₁ + V₂ = V_total"); ax.set_aspect("equal"); ax.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "app_a_phasor_addition.png")
-
-# --- A.4.4 Phasor Diagram ---
-I_ph=5+0j; R_pd=30; XL_pd=40
-VR=I_ph*R_pd; VL=I_ph*1j*XL_pd; Vtot=VR+VL
-fig, ax = plt.subplots(figsize=(8, 7))
-ax.axhline(y=0, color="k", linewidth=0.5); ax.axvline(x=0, color="k", linewidth=0.5)
-ax.annotate("", xy=(I_ph.real*20, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="orange", lw=2))
-ax.annotate("I = 5∠0° A", xy=(I_ph.real*20/2, -18), fontsize=10, color="orange")
-ax.annotate("", xy=(VR.real, VR.imag), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-ax.annotate("V_R = 150∠0° V", xy=(VR.real/2+15, 8), fontsize=10, color="blue", ha="center")
-ax.annotate("", xy=(Vtot.real, Vtot.imag), xytext=(VR.real, VR.imag), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-ax.annotate("V_L = 200∠90° V", xy=(VR.real+5, VR.imag+VL.imag/2), fontsize=10, color="red")
-ax.annotate("", xy=(Vtot.real, Vtot.imag), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-ax.annotate(f"V_total = {abs(Vtot):.0f}∠{np.degrees(np.angle(Vtot)):.1f}° V",
-            xy=(Vtot.real/2-30, Vtot.imag/2+10), fontsize=11, color="green", fontweight="bold")
-ang=np.degrees(np.angle(Vtot)); theta_a=np.linspace(0, np.radians(ang), 50)
-ax.plot(40*np.cos(theta_a), 40*np.sin(theta_a), "g-", linewidth=1.5)
-ax.annotate(f"θ = {ang:.1f}°", xy=(45, 15), fontsize=10, color="green")
-ax.set_xlim(-30, 200); ax.set_ylim(-30, 230); ax.set_xlabel("Real (V)"); ax.set_ylabel("Imaginary (V)")
-ax.set_title("Phasor Diagram: Series RL Circuit"); ax.set_aspect("equal"); ax.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "app_a_phasor_diagram.png")
-
-# --- A.5.3 Power Triangle ---
-S_m=2400; S_a=25; P=S_m*np.cos(np.radians(S_a)); Q=S_m*np.sin(np.radians(S_a))
-fig, ax = plt.subplots(figsize=(8, 6))
-ax.annotate("", xy=(P, 0), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-ax.annotate(f"P = {P:.0f} W", xy=(P/2, -80), fontsize=12, color="blue", ha="center")
-ax.annotate("", xy=(P, Q), xytext=(P, 0), arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-ax.annotate(f"Q = {Q:.0f} VAR", xy=(P+50, Q/2), fontsize=12, color="red")
-ax.annotate("", xy=(P, Q), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-ax.annotate(f"S = {S_m:.0f} VA", xy=(P/2-200, Q/2+50), fontsize=12, color="green", fontweight="bold")
-theta_a=np.linspace(0, np.radians(S_a), 50)
-ax.plot(400*np.cos(theta_a), 400*np.sin(theta_a), "g-", linewidth=1.5)
-ax.annotate(f"φ = {S_a}°\npf = {np.cos(np.radians(S_a)):.3f}", xy=(450, 80), fontsize=10, color="green")
-ax.plot([P-60, P-60, P], [0, 60, 60], "k-", linewidth=1)
-ax.set_xlim(-200, 2700); ax.set_ylim(-200, 1400); ax.set_xlabel("Real Power (W)")
-ax.set_ylabel("Reactive Power (VAR)"); ax.set_title("Power Triangle: S = P + jQ"); ax.set_aspect("equal"); ax.grid(True, alpha=0.3)
-fig.tight_layout()
-save(fig, "app_a_power_triangle.png")
+# All Appendix A figures are drawn by scripts/appa_figures.py, which the marimo
+# notebook scripts/appendix_a_phasors.py and scripts/generate_appa_figures.py
+# also use.
+import sys as _apasys
+_apasys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate_appa_figures as _gappa
+_gappa.main(IMG_DIR)
 
 
 # ============================================================

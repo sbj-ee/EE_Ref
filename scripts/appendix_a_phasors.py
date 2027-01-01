@@ -6,10 +6,28 @@ app = marimo.App()
 
 @app.cell
 def _():
+    import os
+    import sys
+
     import marimo as mo
     import numpy as np
     import matplotlib.pyplot as plt
-    return mo, np, plt
+
+    # Shared Appendix A figure code (scripts/appa_figures.py), the same source
+    # used by scripts/generate_appa_figures.py and scripts/generate_images.py.
+    # The notebook may be run as "python scripts/appendix_a_phasors.py",
+    # through "marimo export html", or from another working directory, so put
+    # this file's own directory on sys.path rather than relying on the cwd.
+    try:
+        _nb_dir = str(mo.notebook_dir() or "")
+    except Exception:
+        _nb_dir = ""
+    if not _nb_dir:
+        _nb_dir = os.path.dirname(os.path.abspath(__file__))
+    if _nb_dir not in sys.path:
+        sys.path.insert(0, _nb_dir)
+    import appa_figures as appa
+    return appa, mo, np, plt
 
 
 @app.cell
@@ -18,212 +36,221 @@ def _(mo):
         """
         # Appendix A: Imaginary Numbers and Phasors — Visualizations
 
-        Interactive graphs for selected examples from Appendix A,
+        Graphs for the examples and a problem from Appendix A,
         showing complex plane plots, phasor diagrams, and power triangles.
+        These are the same figures as in the book.
         """
     )
     return
 
 
-# --- A.3.1 Polar Form: Complex plane plot ---
+# --- A.1.2 Powers of j as Counterclockwise 90° Rotations ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## A.3.1 Polar Form — Complex Plane Plot
+        ## Figure A.1.2: Powers of j as Counterclockwise 90° Rotations
 
-        The complex number Z = −3 + j4 lies in quadrant II of the complex plane.
-        Its magnitude is |Z| = 5 and its angle is θ = 126.87°. The plot shows
-        the rectangular components (real and imaginary projections) and the
-        polar representation (magnitude and angle).
+        Figure A.1.2 shows the powers of j on the complex plane: each multiplication by j rotates the number 90° counterclockwise, and four such rotations return to the starting point.
         """
     )
     return
 
 
 @app.cell
-def _(np, plt):
-    Z_polar = -3 + 4j
-    mag_polar = abs(Z_polar)
-    angle_polar = np.degrees(np.angle(Z_polar))
-
-    fig1, ax1 = plt.subplots(figsize=(7, 7))
-
-    # Draw axes
-    ax1.axhline(y=0, color="k", linewidth=0.5)
-    ax1.axvline(x=0, color="k", linewidth=0.5)
-
-    # Draw vector
-    ax1.annotate("", xy=(Z_polar.real, Z_polar.imag), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-    ax1.plot(Z_polar.real, Z_polar.imag, "bo", markersize=10, zorder=5)
-    ax1.annotate(f"Z = {Z_polar.real:.0f} + j{Z_polar.imag:.0f}\n|Z| = {mag_polar:.0f}, θ = {angle_polar:.1f}°",
-                 xy=(Z_polar.real, Z_polar.imag),
-                 xytext=(Z_polar.real - 2.5, Z_polar.imag + 0.5),
-                 fontsize=11, color="blue")
-
-    # Draw projections
-    ax1.plot([Z_polar.real, Z_polar.real], [0, Z_polar.imag], "r--", linewidth=1, alpha=0.6)
-    ax1.plot([0, Z_polar.real], [Z_polar.imag, Z_polar.imag], "r--", linewidth=1, alpha=0.6)
-    ax1.annotate(f"Re = {Z_polar.real:.0f}", xy=(Z_polar.real / 2, -0.5), fontsize=10, color="red", ha="center")
-    ax1.annotate(f"Im = {Z_polar.imag:.0f}", xy=(0.3, Z_polar.imag / 2), fontsize=10, color="red")
-
-    # Draw angle arc
-    theta_arc = np.linspace(0, np.radians(angle_polar), 50)
-    r_arc = 1.5
-    ax1.plot(r_arc * np.cos(theta_arc), r_arc * np.sin(theta_arc), "g-", linewidth=1.5)
-    ax1.annotate(f"θ = {angle_polar:.1f}°", xy=(r_arc * np.cos(np.radians(angle_polar / 2)),
-                 r_arc * np.sin(np.radians(angle_polar / 2))),
-                 xytext=(-0.5, 2), fontsize=10, color="green")
-
-    ax1.set_xlim(-6, 6)
-    ax1.set_ylim(-6, 6)
-    ax1.set_xlabel("Real")
-    ax1.set_ylabel("Imaginary")
-    ax1.set_title("Complex Plane: Z = −3 + j4")
-    ax1.set_aspect("equal")
-    ax1.grid(True, alpha=0.3)
-
-    fig1.tight_layout()
-    fig1
+def _(appa):
+    fig_a_1_2 = appa.fig_a_1_2()
+    fig_a_1_2
     return
 
 
-# --- A.4.3 Phasor Arithmetic: Vector addition ---
+# --- A.2.2 Complex Addition and Multiplication (Example A.2.2) ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## A.4.3 Phasor Arithmetic — Vector Addition
+        ## Figure A.2.2: Complex Addition and Multiplication (Example A.2.2)
 
-        Two voltage sources in series produce V₁ = 100∠0° V and V₂ = 60∠90° V.
-        The total voltage V_total = 100 + j60 = 116.6∠30.96° V is the vector sum,
-        which is less than the arithmetic sum (160 V) because they are out of phase.
+        Figure A.2.2 shows these operations geometrically. In panel (a), Z₂ is placed at the tip of Z₁ to give the sum 9 + j2. In panel (b), multiplying Z₁ by Z₂ scales its magnitude by |Z₂| and rotates it clockwise by 18.43°, giving 26 + j18.
         """
     )
     return
 
 
 @app.cell
-def _(np, plt):
-    V1_pa = 100 + 0j
-    V2_pa = 0 + 60j
-    Vtot_pa = V1_pa + V2_pa
-
-    fig2, ax2 = plt.subplots(figsize=(8, 7))
-
-    ax2.axhline(y=0, color="k", linewidth=0.5)
-    ax2.axvline(x=0, color="k", linewidth=0.5)
-
-    # V1 from origin
-    ax2.annotate("", xy=(V1_pa.real, V1_pa.imag), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-    ax2.annotate("V₁ = 100∠0° V", xy=(50, -8), fontsize=11, color="blue")
-
-    # V2 from tip of V1
-    ax2.annotate("", xy=(Vtot_pa.real, Vtot_pa.imag), xytext=(V1_pa.real, V1_pa.imag),
-                 arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-    ax2.annotate("V₂ = 60∠90° V", xy=(V1_pa.real + 3, V1_pa.imag + 25), fontsize=11, color="red")
-
-    # V_total from origin
-    ax2.annotate("", xy=(Vtot_pa.real, Vtot_pa.imag), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-    mag_tot = abs(Vtot_pa)
-    ang_tot = np.degrees(np.angle(Vtot_pa))
-    ax2.annotate(f"V_total = {mag_tot:.1f}∠{ang_tot:.1f}° V",
-                 xy=(Vtot_pa.real / 2 - 15, Vtot_pa.imag / 2 + 5),
-                 fontsize=11, color="green", fontweight="bold")
-
-    # Dashed lines showing rectangle
-    ax2.plot([Vtot_pa.real, Vtot_pa.real], [0, Vtot_pa.imag], "gray", linestyle=":", alpha=0.5)
-    ax2.plot([0, Vtot_pa.real], [Vtot_pa.imag, Vtot_pa.imag], "gray", linestyle=":", alpha=0.5)
-
-    ax2.set_xlim(-20, 130)
-    ax2.set_ylim(-20, 80)
-    ax2.set_xlabel("Real (V)")
-    ax2.set_ylabel("Imaginary (V)")
-    ax2.set_title("Phasor Addition: V₁ + V₂ = V_total")
-    ax2.set_aspect("equal")
-    ax2.grid(True, alpha=0.3)
-
-    fig2.tight_layout()
-    fig2
+def _(appa):
+    fig_a_2_2 = appa.fig_a_2_2()
+    fig_a_2_2
     return
 
 
-# --- A.4.4 Phasor Diagrams: Series RL circuit ---
+# --- A.2.3 Complex Conjugate as Reflection Across the Real Axis (Example A.2.3) ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        r"""
+        ## Figure A.2.3: Complex Conjugate as Reflection Across the Real Axis (Example A.2.3)
+
+        Figure A.2.3 shows Z = 5 + j12 and its conjugate Z\* = 5 − j12 as mirror images across the real axis.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_2_3 = appa.fig_a_2_3()
+    fig_a_2_3
+    return
+
+
+# --- A.3.1 Complex Plane: Polar Form ---
 
 @app.cell
 def _(mo):
     mo.md(
         """
-        ## A.4.4 Phasor Diagram — Series RL Circuit
+        ## Figure A.3.1: Complex Plane: Polar Form
 
-        In a series RL circuit with I = 5∠0° A, R = 30 Ω, and X_L = 40 Ω:
-        V_R = 150∠0° V (in phase with current), V_L = 200∠90° V (leads current by 90°),
-        and V_total = 250∠53.13° V. The phasor diagram shows the voltage triangle.
+        Therefore Z = 5∠126.87°. Figure A.3.1 shows this complex number and its angle on the complex plane.
         """
     )
     return
 
 
 @app.cell
-def _(np, plt):
-    I_phasor = 5 + 0j
-    R_pd = 30
-    XL_pd = 40
-    VR_pd = I_phasor * R_pd
-    VL_pd = I_phasor * 1j * XL_pd
-    Vtot_pd = VR_pd + VL_pd
+def _(appa):
+    fig_a_3_1 = appa.fig_a_3_1()
+    fig_a_3_1
+    return
 
-    fig3, ax3 = plt.subplots(figsize=(8, 7))
-    ax3.axhline(y=0, color="k", linewidth=0.5)
-    ax3.axvline(x=0, color="k", linewidth=0.5)
 
-    # Current (reference, scaled for visibility)
-    I_scale = 20  # scale factor for display
-    ax3.annotate("", xy=(I_phasor.real * I_scale, 0), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="orange", lw=2))
-    ax3.annotate("I = 5∠0° A", xy=(I_phasor.real * I_scale / 2, -15), fontsize=10, color="orange")
+# --- A.4.1 Rotating Phasor and Its Real-Part Projection (Example A.4.1) ---
 
-    # V_R (in phase with I)
-    ax3.annotate("", xy=(VR_pd.real, VR_pd.imag), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-    ax3.annotate("V_R = 150∠0° V", xy=(VR_pd.real / 2, -15), fontsize=10, color="blue", ha="center")
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.4.1: Rotating Phasor and Its Real-Part Projection (Example A.4.1)
 
-    # V_L (from tip of V_R, 90° leading)
-    ax3.annotate("", xy=(Vtot_pd.real, Vtot_pd.imag), xytext=(VR_pd.real, VR_pd.imag),
-                 arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-    ax3.annotate("V_L = 200∠90° V", xy=(VR_pd.real + 5, VR_pd.imag + VL_pd.imag / 2),
-                 fontsize=10, color="red")
+        Figure A.4.1 shows the phasor of Example A.4.1, of length V(m) = 170 V, rotating counterclockwise at angular frequency ω. At t = 0 its angle is φ = 30°, and its projection onto the real axis traces the cosine waveform v(t) = V(m) cos(ωt + φ) as time advances.
+        """
+    )
+    return
 
-    # V_total (from origin)
-    ax3.annotate("", xy=(Vtot_pd.real, Vtot_pd.imag), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-    mag_vtot = abs(Vtot_pd)
-    ang_vtot = np.degrees(np.angle(Vtot_pd))
-    ax3.annotate(f"V_total = {mag_vtot:.0f}∠{ang_vtot:.1f}° V",
-                 xy=(Vtot_pd.real / 2 - 30, Vtot_pd.imag / 2 + 10),
-                 fontsize=11, color="green", fontweight="bold")
 
-    # Angle arc
-    theta_arc3 = np.linspace(0, np.radians(ang_vtot), 50)
-    r_arc3 = 40
-    ax3.plot(r_arc3 * np.cos(theta_arc3), r_arc3 * np.sin(theta_arc3), "g-", linewidth=1.5)
-    ax3.annotate(f"θ = {ang_vtot:.1f}°", xy=(45, 15), fontsize=10, color="green")
+@app.cell
+def _(appa):
+    fig_a_4_1 = appa.fig_a_4_1()
+    fig_a_4_1
+    return
 
-    ax3.set_xlim(-30, 200)
-    ax3.set_ylim(-30, 230)
-    ax3.set_xlabel("Real (V)")
-    ax3.set_ylabel("Imaginary (V)")
-    ax3.set_title("Phasor Diagram: Series RL Circuit")
-    ax3.set_aspect("equal")
-    ax3.grid(True, alpha=0.3)
 
-    fig3.tight_layout()
-    fig3
+# --- A.4.2 Peak and RMS Values of the Same Sinusoid (Example A.4.2) ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.4.2: Peak and RMS Values of the Same Sinusoid (Example A.4.2)
+
+        Figure A.4.2 compares the peak and RMS representations of the first signal in Example A.4.2. Both phasors have the same angle, −45°; the RMS phasor is shorter by a factor of √2. The RMS phasor is drawn slightly offset from the peak phasor so that both are visible.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_4_2 = appa.fig_a_4_2()
+    fig_a_4_2
+    return
+
+
+# --- A.4.3 Phasor Addition ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.4.3: Phasor Addition
+
+        Note that the combined voltage (116.6 V) is less than the arithmetic sum (100 + 60 = 160 V) because the sources are 90° out of phase. Figure A.4.3 shows the head-to-tail addition of V₁ and V₂ and their resultant.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_4_3 = appa.fig_a_4_3()
+    fig_a_4_3
+    return
+
+
+# --- A.4.4 Series RL Phasor Diagram ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.4.4: Series RL Phasor Diagram
+
+        On the phasor diagram, the current phasor (reference) points along the positive real axis. V(R) is aligned with the current, V(L) points straight up (90° ahead), and V(total) is the diagonal of the rectangle formed by V(R) and V(L), at 53.13° above the real axis. Figure A.4.4 shows these phasors; the current is drawn below the real axis, at a separate scale, so that it remains visible.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_4_4 = appa.fig_a_4_4()
+    fig_a_4_4
+    return
+
+
+# --- A.5.1 Impedance Triangle for a Series RLC Circuit (Example A.5.1) ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.5.1: Impedance Triangle for a Series RLC Circuit (Example A.5.1)
+
+        Figure A.5.1 shows the impedance triangle: the resistance R = 100 Ω and the net reactance X = X(L) − X(C) = 59.65 Ω form the sides, and the impedance magnitude |Z| = 116.4 Ω is the hypotenuse.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_5_1 = appa.fig_a_5_1()
+    fig_a_5_1
+    return
+
+
+# --- A.5.2 Series RC Phasor Diagram (Example A.5.2) ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.5.2: Series RC Phasor Diagram (Example A.5.2)
+
+        Figure A.5.2 is the capacitive counterpart of the series RL diagram in Figure A.4.4. With the source voltage V(s) = 120∠0° V(rms) as the reference, the current leads the source voltage by 52.98°. The resistor voltage is in phase with the current: V(R) = I × R = 72.24∠52.98° V(rms), and V(R) + V(C) = V(s).
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_5_2 = appa.fig_a_5_2()
+    fig_a_5_2
     return
 
 
@@ -233,63 +260,60 @@ def _(np, plt):
 def _(mo):
     mo.md(
         """
-        ## A.5.3 Power in Phasor Form — Power Triangle
+        ## Figure A.5.3: Power Triangle
 
-        A load draws I = 10∠−25° A from V = 240∠0° V. The complex power
-        S = 2400∠25° VA decomposes into P = 2175 W (real) and Q = 1014 VAR
-        (reactive, inductive). The power triangle visualizes this relationship.
+        The load consumes 2175 W of real power while exchanging 1014 VAR of reactive power with the source. Figure A.5.3 shows the power triangle for this inductive load.
         """
     )
     return
 
 
 @app.cell
-def _(np, plt):
-    S_mag = 2400  # VA
-    S_angle = 25  # degrees
-    P_pt = S_mag * np.cos(np.radians(S_angle))  # 2175 W
-    Q_pt = S_mag * np.sin(np.radians(S_angle))  # 1014 VAR
+def _(appa):
+    fig_a_5_3 = appa.fig_a_5_3()
+    fig_a_5_3
+    return
 
-    fig4, ax4 = plt.subplots(figsize=(8, 6))
 
-    # Draw the power triangle
-    # P along horizontal
-    ax4.annotate("", xy=(P_pt, 0), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="blue", lw=2.5))
-    ax4.annotate(f"P = {P_pt:.0f} W", xy=(P_pt / 2, -80), fontsize=12, color="blue", ha="center")
+# --- A.5.3a Leading Power Triangle: Q < 0 (Illustrative Case) ---
 
-    # Q vertical from P
-    ax4.annotate("", xy=(P_pt, Q_pt), xytext=(P_pt, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="red", lw=2.5))
-    ax4.annotate(f"Q = {Q_pt:.0f} VAR", xy=(P_pt + 50, Q_pt / 2), fontsize=12, color="red")
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.5.3a: Leading Power Triangle: Q < 0 (Illustrative Case)
 
-    # S (hypotenuse)
-    ax4.annotate("", xy=(P_pt, Q_pt), xytext=(0, 0),
-                 arrowprops=dict(arrowstyle="-|>", color="green", lw=2.5))
-    ax4.annotate(f"S = {S_mag:.0f} VA", xy=(P_pt / 2 - 200, Q_pt / 2 + 50),
-                 fontsize=12, color="green", fontweight="bold")
+        Figure A.5.3a shows the corresponding triangle for an illustrative capacitive load. Keeping the same source voltage and current magnitude as in Example A.5.3 but reversing the current angle to I = 10∠+25° A(rms) gives S = 2400∠−25° VA = 2175 W − j1014 VAR. The reactive power Q is negative, so the triangle lies below the real axis, and the power factor is 0.906 leading.
+        """
+    )
+    return
 
-    # Angle arc
-    theta_arc4 = np.linspace(0, np.radians(S_angle), 50)
-    r_arc4 = 400
-    ax4.plot(r_arc4 * np.cos(theta_arc4), r_arc4 * np.sin(theta_arc4), "g-", linewidth=1.5)
-    ax4.annotate(f"φ = {S_angle}°\npf = {np.cos(np.radians(S_angle)):.3f}",
-                 xy=(450, 80), fontsize=10, color="green")
 
-    # Right angle marker
-    sq_size = 60
-    ax4.plot([P_pt - sq_size, P_pt - sq_size, P_pt], [0, sq_size, sq_size], "k-", linewidth=1)
+@app.cell
+def _(appa):
+    fig_a_5_3a = appa.fig_a_5_3a()
+    fig_a_5_3a
+    return
 
-    ax4.set_xlim(-200, 2700)
-    ax4.set_ylim(-200, 1400)
-    ax4.set_xlabel("Real Power (W)")
-    ax4.set_ylabel("Reactive Power (VAR)")
-    ax4.set_title("Power Triangle: S = P + jQ")
-    ax4.set_aspect("equal")
-    ax4.grid(True, alpha=0.3)
 
-    fig4.tight_layout()
-    fig4
+# --- A.5.3b Power-Factor Correction Before and After Adding a Capacitor Bank (Problem A.5.7) ---
+
+@app.cell
+def _(mo):
+    mo.md(
+        """
+        ## Figure A.5.3b: Power-Factor Correction Before and After Adding a Capacitor Bank (Problem A.5.7)
+
+        Adding a capacitor bank in parallel with an inductive load reduces the reactive power while leaving the real power unchanged. Figure A.5.3b shows the power triangles before and after correction for Problem A.5.7, where a capacitor supplying 1247 VAR reduces Q from 4226 VAR to 2979 VAR and raises the power factor from 0.906 lagging to 0.95 lagging.
+        """
+    )
+    return
+
+
+@app.cell
+def _(appa):
+    fig_a_5_3b = appa.fig_a_5_3b()
+    fig_a_5_3b
     return
 
 
